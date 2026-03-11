@@ -1,0 +1,70 @@
+"""Payment endpoints: POST /payments/create."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from decimal import Decimal
+
+from fastapi import APIRouter, HTTPException, status
+
+from api.deps import CurrentUser, SessionDep
+from api.schemas import CreatePaymentRequest, CreatePaymentResponse
+from bot.models.payment import Payment
+from bot.services.payment_heleket import create_heleket_invoice
+from bot.services.payment_stars import rub_to_stars
+from bot.services.payment_yoomoney import create_yoomoney_payment_url, generate_payment_label
+
+router = APIRouter(prefix="/payments", tags=["payments"])
+logger = logging.getLogger(__name__)
+
+
+@router.post("/create", response_model=CreatePaymentResponse)
+async def create_payment(body: CreatePaymentRequest, user: CurrentUser, session: SessionDep) -> CreatePaymentResponse:
+    amount = body.amount
+    provider = body.provider
+
+    if provider == "stars":
+        stars_count = rub_to_stars(amount)
+        # For Stars, we return invoice_id — frontend opens Telegram payment via bot
+        # The actual payment is handled by the bot's pre_checkout_query handler
+        return CreatePaymentResponse(invoice_id=str(stars_count))
+
+    if provider == "yoomoney":
+        label = generate_payment_label(user.id, amount)
+
+        payment = Payment(
+            user_id=user.id,
+            amount=Decimal(str(amount)),
+            provider="yoomoney",
+            provider_payment_id=label,
+            status="pending",
+        )
+        session.add(payment)
+        await session.flush()
+
+        url = create_yoomoney_payment_url(amount, label)
+        return CreatePaymentResponse(payment_url=url)
+
+    if provider == "heleket":
+        order_id = f"vpn_{user.id}_{uuid.uuid4().hex[:8]}"
+
+        payment = Payment(
+            user_id=user.id,
+            amount=Decimal(str(amount)),
+            provider="heleket",
+            provider_payment_id=order_id,
+            status="pending",
+        )
+        session.add(payment)
+        await session.flush()
+
+        payment_url = await create_heleket_invoice(Decimal(str(amount)), order_id)
+        if not payment_url:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Ошибка создания платежа",
+            )
+        return CreatePaymentResponse(payment_url=payment_url)
+
+    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unknown provider: {provider}")

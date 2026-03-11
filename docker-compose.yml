@@ -36,6 +36,22 @@ services:
     networks:
       - vpnbot
 
+  api:
+    build: .
+    container_name: vpn-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/vpnbot
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - vpnbot
+
   frontend:
     build: ./frontend
     container_name: vpn-frontend

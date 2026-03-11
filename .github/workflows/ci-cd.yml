@@ -15,10 +15,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/ruff-action@v3
         with:
-          args: check bot/
+          args: check bot/ api/
       - uses: astral-sh/ruff-action@v3
         with:
-          args: format --check bot/
+          args: format --check bot/ api/
 
   lint-frontend:
     name: Lint Frontend (ESLint + TypeScript)

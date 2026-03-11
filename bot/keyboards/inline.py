@@ -54,17 +54,8 @@ def main_menu_kb(
     if hiddify_links:
         for flag, name, url in hiddify_links:
             buttons.append([InlineKeyboardButton(text=f"📲 Hiddify — {flag} {name}", url=url)])
-    buttons.extend(
-        [
-            [
-                InlineKeyboardButton(text="💰 Баланс", callback_data=MenuCB(action="balance").pack()),
-                InlineKeyboardButton(text="🌍 Подключение", callback_data=MenuCB(action="connection").pack()),
-            ],
-            [
-                InlineKeyboardButton(text="📱 Устройства", callback_data=MenuCB(action="devices").pack()),
-                InlineKeyboardButton(text="👤 Кабинет", callback_data=MenuCB(action="cabinet").pack()),
-            ],
-        ]
+    buttons.append(
+        [InlineKeyboardButton(text="💰 Пополнить", callback_data=BalanceCB(action="topup").pack())],
     )
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -290,6 +281,20 @@ def admin_location_kb(location_id: int, is_available: bool) -> InlineKeyboardMar
 def topup_button() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[[InlineKeyboardButton(text="💰 Пополнить", callback_data=BalanceCB(action="topup").pack())]]
+    )
+
+
+def onboarding_kb(
+    hiddify_url: str,
+    flag: str,
+    name: str,
+) -> InlineKeyboardMarkup:
+    """Onboarding keyboard with Hiddify deep link and 'Next' button."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=f"📲 Hiddify — {flag} {name}", url=hiddify_url)],
+            [InlineKeyboardButton(text="Далее ▶️", callback_data=MenuCB(action="main").pack())],
+        ]
     )
 
 

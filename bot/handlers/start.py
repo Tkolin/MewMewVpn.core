@@ -5,16 +5,17 @@ from decimal import Decimal
 
 from aiogram import F, Router
 from aiogram.filters import CommandStart
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import BufferedInputFile, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.config import settings
-from bot.keyboards.inline import MenuCB, main_menu_kb
+from bot.keyboards.inline import MenuCB, main_menu_kb, onboarding_kb
 from bot.models.device import Device
 from bot.models.location import Location
 from bot.models.user import User
 from bot.services.marzban import get_marzban_client
+from bot.utils.qr import generate_qr_bytes
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -69,7 +70,7 @@ async def _build_main_menu_text(
                 lines.append(f"```\n{full_sub_url}\n```")
                 hiddify_links.append((loc.flag, loc.name, hiddify_url))
     elif not devices:
-        lines.append("\n🌍 Нажмите «Подключение» чтобы создать первое подключение.")
+        lines.append("\n🌍 Подключение отсутствует. Напишите /start чтобы создать.")
 
     return "\n".join(lines), hiddify_links
 
@@ -83,7 +84,9 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
     result = await session.execute(stmt)
     user = result.scalar_one_or_none()
 
+    is_new_user = False
     if user is None:
+        is_new_user = True
         # Parse referral deep link
         referrer_id: int | None = None
         args = message.text.split() if message.text else []  # type: ignore[union-attr]
@@ -143,6 +146,52 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
             except Exception:
                 logger.exception("Failed to auto-create connection for user %d", user.id)
 
+    # Onboarding for new users: show welcome message with QR + Hiddify link
+    if is_new_user:
+        first_name = message.from_user.first_name  # type: ignore[union-attr]
+        # Find the device we just created
+        dev_stmt = select(Device).where(Device.user_id == user.id, Device.ip_limit > 0)
+        dev_result = await session.execute(dev_stmt)
+        onboard_device = dev_result.scalars().first()
+
+        if onboard_device and onboard_device.subscription_url and onboard_device.location:
+            loc = onboard_device.location
+            full_sub_url = loc.marzban_url.rstrip("/") + onboard_device.subscription_url
+            hiddify_url = f"hiddify://import/{full_sub_url}"
+
+            welcome_text = (
+                f"👋 Привет, {first_name}!\n\n"
+                f"Мы начислили вам тестовые 50₽ на баланс.\n\n"
+                f"Ваше подключение {loc.flag} {loc.name} уже готово!\n"
+                f"Нажмите кнопку ниже чтобы открыть в Hiddify, "
+                f"или отсканируйте QR-код:"
+            )
+
+            qr_bytes = generate_qr_bytes(full_sub_url)
+            qr_photo = BufferedInputFile(qr_bytes, filename="qr.png")
+            await message.answer_photo(
+                photo=qr_photo,
+                caption=welcome_text,
+                reply_markup=onboarding_kb(hiddify_url, loc.flag, loc.name),
+            )
+            return
+
+        # Fallback if connection wasn't created
+        welcome_text = (
+            f"👋 Привет, {first_name}!\n\n"
+            f"Мы начислили вам тестовые 50₽ на баланс.\n"
+            f"Нажмите «Далее» чтобы перейти в главное меню."
+        )
+        await message.answer(
+            welcome_text,
+            reply_markup=InlineKeyboardMarkup(
+                inline_keyboard=[
+                    [InlineKeyboardButton(text="Далее ▶️", callback_data=MenuCB(action="main").pack())]
+                ]
+            ),
+        )
+        return
+
     text, hiddify_links = await _build_main_menu_text(
         user,
         session,
@@ -163,9 +212,18 @@ async def back_to_main(callback: CallbackQuery, session: AsyncSession) -> None:
         return
 
     text, hiddify_links = await _build_main_menu_text(user, session)
-    await callback.message.edit_text(  # type: ignore[union-attr]
-        text,
-        reply_markup=main_menu_kb(hiddify_links),
-        parse_mode="Markdown",
-    )
+    # If the previous message was a photo (e.g. onboarding QR), we can't edit_text — send new message
+    if callback.message and callback.message.photo:  # type: ignore[union-attr]
+        await callback.message.delete()  # type: ignore[union-attr]
+        await callback.message.answer(  # type: ignore[union-attr]
+            text,
+            reply_markup=main_menu_kb(hiddify_links),
+            parse_mode="Markdown",
+        )
+    else:
+        await callback.message.edit_text(  # type: ignore[union-attr]
+            text,
+            reply_markup=main_menu_kb(hiddify_links),
+            parse_mode="Markdown",
+        )
     await callback.answer()

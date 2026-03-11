@@ -20,16 +20,6 @@ class PaymentMethodCB(CallbackData, prefix="pay"):
     amount: int
 
 
-class DeviceCB(CallbackData, prefix="device"):
-    action: str
-    location_id: int = 0
-
-
-class LocationCB(CallbackData, prefix="loc"):
-    action: str
-    location_id: int
-
-
 class AdminCB(CallbackData, prefix="admin"):
     action: str
     target_id: int = 0
@@ -43,17 +33,11 @@ class BroadcastCB(CallbackData, prefix="broadcast"):
 
 
 def main_menu_kb(
-    hiddify_links: list[tuple[str, str, str]] | None = None,
+    hiddify_url: str | None = None,
 ) -> InlineKeyboardMarkup:
-    """Main menu keyboard.
-
-    Args:
-        hiddify_links: optional list of (flag, name, hiddify_url) for deep link buttons.
-    """
     buttons: list[list[InlineKeyboardButton]] = []
-    if hiddify_links:
-        for flag, name, url in hiddify_links:
-            buttons.append([InlineKeyboardButton(text=f"📲 Hiddify — {flag} {name}", url=url)])
+    if hiddify_url:
+        buttons.append([InlineKeyboardButton(text="📲 Открыть в Hiddify", url=hiddify_url)])
     buttons.append(
         [InlineKeyboardButton(text="💰 Пополнить", callback_data=BalanceCB(action="topup").pack())],
     )
@@ -114,71 +98,22 @@ def payment_method_kb(amount: int) -> InlineKeyboardMarkup:
     )
 
 
-def locations_kb(locations: list[tuple[int, str, str]], *, for_connection: bool = False) -> InlineKeyboardMarkup:
-    buttons: list[list[InlineKeyboardButton]] = []
-    for loc_id, name, flag in locations:
-        action = "connect" if for_connection else "select"
-        buttons.append(
-            [
-                InlineKeyboardButton(
-                    text=f"{flag} {name}",
-                    callback_data=LocationCB(action=action, location_id=loc_id).pack(),
-                )
-            ]
-        )
-    buttons.append([back_button()])
-    return InlineKeyboardMarkup(inline_keyboard=buttons)
-
-
-def device_actions_kb(location_id: int) -> InlineKeyboardMarkup:
+def ip_limit_kb() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="➕ Добавить",
-                    callback_data=DeviceCB(action="add", location_id=location_id).pack(),
+                    text="➕ Добавить IP",
+                    callback_data=MenuCB(action="add_ip").pack(),
                 ),
                 InlineKeyboardButton(
-                    text="➖ Убрать",
-                    callback_data=DeviceCB(action="remove", location_id=location_id).pack(),
+                    text="➖ Убрать IP",
+                    callback_data=MenuCB(action="remove_ip").pack(),
                 ),
             ],
             [back_button()],
         ]
     )
-
-
-def device_location_select_kb(locations: list[tuple[int, str, str, int]], action: str) -> InlineKeyboardMarkup:
-    buttons: list[list[InlineKeyboardButton]] = []
-    for loc_id, name, flag, count in locations:
-        buttons.append(
-            [
-                InlineKeyboardButton(
-                    text=f"{flag} {name} — {count} устр.",
-                    callback_data=DeviceCB(action=action, location_id=loc_id).pack(),
-                )
-            ]
-        )
-    buttons.append([back_button()])
-    return InlineKeyboardMarkup(inline_keyboard=buttons)
-
-
-def connection_device_kb(
-    devices: list[tuple[int, str, str, int]],
-) -> InlineKeyboardMarkup:
-    """devices: list of (location_id, name, flag, ip_limit)"""
-    buttons: list[list[InlineKeyboardButton]] = []
-    for loc_id, name, flag, ip_limit in devices:
-        buttons.append(
-            [
-                InlineKeyboardButton(
-                    text=f"{flag} {name} — {ip_limit} устр.",
-                    callback_data=LocationCB(action="key", location_id=loc_id).pack(),
-                ),
-            ]
-        )
-    buttons.append([back_button()])
-    return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
 def cabinet_kb() -> InlineKeyboardMarkup:
@@ -206,7 +141,6 @@ def admin_menu_kb() -> InlineKeyboardMarkup:
                 InlineKeyboardButton(text="📢 Рассылка", callback_data=AdminCB(action="broadcast").pack()),
             ],
             [
-                InlineKeyboardButton(text="🌍 Локации", callback_data=AdminCB(action="locations").pack()),
                 InlineKeyboardButton(
                     text="⏸ Пауза списания",
                     callback_data=AdminCB(action="toggle_billing").pack(),
@@ -263,36 +197,16 @@ def broadcast_audience_kb() -> InlineKeyboardMarkup:
     )
 
 
-def admin_location_kb(location_id: int, is_available: bool) -> InlineKeyboardMarkup:
-    toggle_text = "❌ Отключить" if is_available else "✅ Включить"
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text=toggle_text,
-                    callback_data=AdminCB(action="toggle_location", target_id=location_id).pack(),
-                ),
-            ],
-            [back_button("admin")],
-        ]
-    )
-
-
 def topup_button() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[[InlineKeyboardButton(text="💰 Пополнить", callback_data=BalanceCB(action="topup").pack())]]
     )
 
 
-def onboarding_kb(
-    hiddify_url: str,
-    flag: str,
-    name: str,
-) -> InlineKeyboardMarkup:
-    """Onboarding keyboard with Hiddify deep link and 'Next' button."""
+def onboarding_kb(hiddify_url: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text=f"📲 Hiddify — {flag} {name}", url=hiddify_url)],
+            [InlineKeyboardButton(text="📲 Открыть в Hiddify", url=hiddify_url)],
             [InlineKeyboardButton(text="Далее ▶️", callback_data=MenuCB(action="main").pack())],
         ]
     )

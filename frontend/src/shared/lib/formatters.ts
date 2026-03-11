@@ -31,7 +31,3 @@ export function pluralize(n: number, one: string, few: string, many: string): st
 export function daysText(n: number): string {
   return `${n} ${pluralize(n, 'день', 'дня', 'дней')}`
 }
-
-export function devicesText(n: number): string {
-  return `${n} ${pluralize(n, 'устройство', 'устройства', 'устройств')}`
-}

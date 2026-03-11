@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.keyboards.inline import MenuCB, cabinet_kb
 from shared.config import settings
-from shared.models.device import Device
 from shared.models.referral import ReferralReward
 from shared.models.user import User
 
@@ -27,23 +26,7 @@ async def show_cabinet(callback: CallbackQuery, session: AsyncSession) -> None:
         await callback.answer("Пользователь не найден", show_alert=True)
         return
 
-    # Calculate total devices
-    device_stmt = select(func.coalesce(func.sum(Device.ip_limit), 0)).where(Device.user_id == user.id)
-    device_result = await session.execute(device_stmt)
-    total_devices = int(device_result.scalar())
-
-    # Get device breakdown by location
-    loc_stmt = select(Device).where(Device.user_id == user.id, Device.ip_limit > 0)
-    loc_result = await session.execute(loc_stmt)
-    active_devices = list(loc_result.scalars().all())
-
-    device_info = ""
-    for d in active_devices:
-        loc = d.location
-        if loc:
-            device_info += f"{loc.flag}×{d.ip_limit} "
-
-    daily_charge = total_devices * settings.device_price_per_day
+    daily_charge = user.ip_limit * settings.device_price_per_day
     days_left = int(user.balance / daily_charge) if daily_charge > 0 else 999
 
     # Referral stats
@@ -60,7 +43,7 @@ async def show_cabinet(callback: CallbackQuery, session: AsyncSession) -> None:
     text = (
         f"👤 ID: {user.telegram_id}\n"
         f"💰 Баланс: {user.balance}₽\n"
-        f"📱 Устройств: {total_devices} ({device_info.strip()})\n"
+        f"📱 Одновременных IP: {user.ip_limit}\n"
         f"💸 Расход: {daily_charge}₽/день\n"
         f"📅 Хватит на: {days_left} дней\n"
         f"🤝 Рефералов: {ref_count}\n"

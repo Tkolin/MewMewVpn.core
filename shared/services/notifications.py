@@ -42,10 +42,10 @@ async def notify_vpn_disabled(bot: Bot, telegram_id: int) -> None:
     )
 
 
-async def notify_vpn_restored(bot: Bot, telegram_id: int, devices_count: int) -> None:
+async def notify_vpn_restored(bot: Bot, telegram_id: int, ip_limit: int) -> None:
     await bot.send_message(
         telegram_id,
-        f"✅ VPN восстановлен! Активных устройств: {devices_count}",
+        f"✅ VPN восстановлен! Одновременных IP: {ip_limit}",
     )
 
 

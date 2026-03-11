@@ -10,29 +10,15 @@ from pydantic import BaseModel, Field
 class UserResponse(BaseModel):
     balance: float
     status: str  # "active" | "inactive"
-    devices_count: int
+    ip_limit: int
     daily_cost: float
     days_left: int
     referrals_count: int
 
 
-class LocationOut(BaseModel):
-    id: int
-    name: str
-    flag: str
-
-
 class UserConnectionResponse(BaseModel):
     vless_link: str
     subscription_url: str
-    locations: list[LocationOut]
-
-
-# ── Devices ──
-
-
-class DeviceRequest(BaseModel):
-    location_id: int
 
 
 # ── Payments ──

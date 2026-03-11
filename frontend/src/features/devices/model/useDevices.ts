@@ -7,16 +7,16 @@ export function useDevices() {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  async function addDevice(locationId: number) {
+  async function addIp() {
     loading.value = true
     error.value = null
     try {
-      await apiClient.post('devices/add', { json: { location_id: locationId } }).json()
+      await apiClient.post('user/add-ip').json()
       hapticNotification('success')
       const userStore = useUserStore()
       await userStore.refresh()
     } catch (e) {
-      error.value = 'Не удалось добавить устройство'
+      error.value = 'Не удалось добавить IP'
       hapticNotification('error')
       throw e
     } finally {
@@ -24,16 +24,16 @@ export function useDevices() {
     }
   }
 
-  async function removeDevice(locationId: number) {
+  async function removeIp() {
     loading.value = true
     error.value = null
     try {
-      await apiClient.post('devices/remove', { json: { location_id: locationId } }).json()
+      await apiClient.post('user/remove-ip').json()
       hapticNotification('success')
       const userStore = useUserStore()
       await userStore.refresh()
     } catch (e) {
-      error.value = 'Не удалось удалить устройство'
+      error.value = 'Не удалось убрать IP'
       hapticNotification('error')
       throw e
     } finally {
@@ -41,5 +41,5 @@ export function useDevices() {
     }
   }
 
-  return { loading, error, addDevice, removeDevice }
+  return { loading, error, addIp, removeIp }
 }

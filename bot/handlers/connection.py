@@ -1,26 +1,30 @@
 from __future__ import annotations
 
 import logging
+from decimal import Decimal
 
 from aiogram import F, Router
-from aiogram.types import BufferedInputFile, CallbackQuery
+from aiogram.types import BufferedInputFile, CallbackQuery, InlineKeyboardMarkup
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.keyboards.inline import (
-    LocationCB,
     MenuCB,
-    connection_device_kb,
-    locations_kb,
+    back_button,
+    ip_limit_kb,
+    topup_button,
 )
 from bot.utils.qr import generate_qr_bytes
-from shared.models.device import Device
-from shared.models.location import Location
+from shared.config import settings
 from shared.models.user import User
-from shared.services.marzban import get_marzban_client
+from shared.services.marzban import get_default_client
 
 router = Router()
 logger = logging.getLogger(__name__)
+
+
+def _build_full_sub_url(subscription_url: str) -> str:
+    return settings.marzban_default_url.rstrip("/") + subscription_url
 
 
 @router.callback_query(MenuCB.filter(F.action == "connection"))
@@ -33,160 +37,159 @@ async def show_connection(callback: CallbackQuery, session: AsyncSession) -> Non
         await callback.answer("Пользователь не найден", show_alert=True)
         return
 
-    device_stmt = select(Device).where(Device.user_id == user.id)
-    device_result = await session.execute(device_stmt)
-    devices = list(device_result.scalars().all())
-
-    if not devices:
-        # No devices — show available locations to create first connection
-        loc_stmt = select(Location).where(Location.is_available.is_(True))
-        loc_result = await session.execute(loc_stmt)
-        locs = list(loc_result.scalars().all())
-
-        loc_data = [(loc.id, loc.name, loc.flag) for loc in locs]
+    if not user.marzban_username:
         await callback.message.edit_text(  # type: ignore[union-attr]
-            "🌍 У вас нет подключений.\nВыберите локацию для первого подключения:",
-            reply_markup=locations_kb(loc_data, for_connection=True),
+            "🌍 Подключение отсутствует. Напишите /start чтобы создать.",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[[back_button()]]),
         )
-    else:
-        # Has devices — show list with keys
-        device_data = []
-        for d in devices:
-            loc = d.location
-            if loc:
-                device_data.append((loc.id, loc.name, loc.flag, d.ip_limit))
-
-        await callback.message.edit_text(  # type: ignore[union-attr]
-            "🌍 Ваши подключения\n\nВыберите локацию для получения ключа:",
-            reply_markup=connection_device_kb(device_data),
-        )
-    await callback.answer()
-
-
-@router.callback_query(LocationCB.filter(F.action == "connect"))
-async def create_connection(callback: CallbackQuery, callback_data: LocationCB, session: AsyncSession) -> None:
-    telegram_id = callback.from_user.id
-    user_stmt = select(User).where(User.telegram_id == telegram_id)
-    user_result = await session.execute(user_stmt)
-    user = user_result.scalar_one_or_none()
-    if not user:
-        await callback.answer("Пользователь не найден", show_alert=True)
-        return
-
-    location_id = callback_data.location_id
-
-    # Check if already connected to this location
-    existing_stmt = select(Device).where(Device.user_id == user.id, Device.location_id == location_id)
-    existing_result = await session.execute(existing_stmt)
-    if existing_result.scalar_one_or_none():
-        await callback.answer("У вас уже есть подключение к этой локации.", show_alert=True)
-        return
-
-    loc_stmt = select(Location).where(Location.id == location_id)
-    loc_result = await session.execute(loc_stmt)
-    location = loc_result.scalar_one_or_none()
-    if not location:
-        await callback.answer("Локация не найдена.", show_alert=True)
-        return
-
-    marzban_username = f"u{user.id}_{location_id}"
-    client = get_marzban_client(location.marzban_url, location.marzban_username, location.marzban_password)
-
-    try:
-        marzban_user = await client.create_user(marzban_username, ip_limit=0)
-    except Exception:
-        logger.exception("Failed to create Marzban user %s", marzban_username)
-        await callback.answer("Ошибка создания подключения. Попробуйте позже.", show_alert=True)
-        return
-
-    # Get links
-    links = marzban_user.get("links", [])
-    vless_link = links[0] if links else None
-    subscription_url = marzban_user.get("subscription_url")
-
-    device = Device(
-        user_id=user.id,
-        location_id=location_id,
-        marzban_username=marzban_username,
-        subscription_url=subscription_url,
-        vless_link=vless_link,
-        ip_limit=0,
-    )
-    session.add(device)
-    await session.flush()
-
-    from bot.keyboards.inline import device_actions_kb
-
-    await callback.message.edit_text(  # type: ignore[union-attr]
-        f"✅ Подключение к {location.flag} {location.name} создано!\n\nТеперь добавьте устройство:",
-        reply_markup=device_actions_kb(location_id),
-    )
-    await callback.answer()
-
-
-@router.callback_query(LocationCB.filter(F.action == "key"))
-async def show_key(callback: CallbackQuery, callback_data: LocationCB, session: AsyncSession) -> None:
-    telegram_id = callback.from_user.id
-    user_stmt = select(User).where(User.telegram_id == telegram_id)
-    user_result = await session.execute(user_stmt)
-    user = user_result.scalar_one_or_none()
-    if not user:
-        await callback.answer("Пользователь не найден", show_alert=True)
-        return
-
-    device_stmt = select(Device).where(Device.user_id == user.id, Device.location_id == callback_data.location_id)
-    device_result = await session.execute(device_stmt)
-    device = device_result.scalar_one_or_none()
-    if not device:
-        await callback.answer("Подключение не найдено.", show_alert=True)
+        await callback.answer()
         return
 
     # Refresh links from Marzban
-    loc = device.location
-    if loc:
-        client = get_marzban_client(loc.marzban_url, loc.marzban_username, loc.marzban_password)
-        try:
-            marzban_data = await client.get_user(device.marzban_username)
-            links = marzban_data.get("links", [])
-            if links:
-                device.vless_link = links[0]
-            sub_url = marzban_data.get("subscription_url")
-            if sub_url:
-                device.subscription_url = sub_url
-            await session.flush()
-        except Exception:
-            logger.warning("Failed to refresh links from Marzban for %s", device.marzban_username)
+    client = get_default_client()
+    try:
+        marzban_data = await client.get_user(user.marzban_username)
+        links = marzban_data.get("links", [])
+        if links:
+            user.vless_link = links[0]
+        sub_url = marzban_data.get("subscription_url")
+        if sub_url:
+            user.subscription_url = sub_url
+        await session.flush()
+    except Exception:
+        logger.warning("Failed to refresh links from Marzban for %s", user.marzban_username)
 
-    text = f"🔑 Ключ подключения ({loc.flag} {loc.name}):\n\n"  # type: ignore[union-attr]
+    text = "🔑 Ваше подключение:\n\n"
 
-    if device.vless_link:
-        text += f"`{device.vless_link}`\n\n"
+    if user.subscription_url:
+        full_sub_url = _build_full_sub_url(user.subscription_url)
+        text += f"📋 Subscription URL:\n`{full_sub_url}`\n\n"
 
-    if device.subscription_url:
-        text += f"📋 Subscription URL:\n`{device.subscription_url}`\n\n"
+    if user.vless_link:
+        text += f"VLESS:\n`{user.vless_link}`\n\n"
 
+    text += f"📱 Одновременных IP: {user.ip_limit}\n"
     text += "📱 Скачайте: Hiddify (Android/iOS) или v2rayNG (Android)"
 
     await callback.answer()
 
-    # Send text message
-    from aiogram.types import InlineKeyboardMarkup
+    kb_buttons = []
+    if user.subscription_url:
+        full_sub_url = _build_full_sub_url(user.subscription_url)
+        hiddify_url = f"hiddify://import/{full_sub_url}"
+        from aiogram.types import InlineKeyboardButton
 
-    from bot.keyboards.inline import back_button
+        kb_buttons.append([InlineKeyboardButton(text="📲 Открыть в Hiddify", url=hiddify_url)])
+    kb_buttons.append([back_button()])
 
     await callback.message.edit_text(  # type: ignore[union-attr]
         text,
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[back_button("connection")]]),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_buttons),
         parse_mode="Markdown",
     )
 
-    # Send QR code if vless link available
-    if device.vless_link:
+    # Send QR code
+    if user.vless_link:
         try:
-            qr_bytes = generate_qr_bytes(device.vless_link)
+            qr_bytes = generate_qr_bytes(user.vless_link)
             await callback.message.answer_photo(  # type: ignore[union-attr]
                 BufferedInputFile(qr_bytes, filename="vpn_qr.png"),
                 caption="QR-код для подключения",
             )
         except Exception:
-            logger.warning("Failed to generate QR code for device %d", device.id)
+            logger.warning("Failed to generate QR code for user %d", user.id)
+
+
+@router.callback_query(MenuCB.filter(F.action == "ip_limit"))
+async def show_ip_limit(callback: CallbackQuery, session: AsyncSession) -> None:
+    telegram_id = callback.from_user.id
+    user_stmt = select(User).where(User.telegram_id == telegram_id)
+    user_result = await session.execute(user_stmt)
+    user = user_result.scalar_one_or_none()
+    if not user:
+        await callback.answer("Пользователь не найден", show_alert=True)
+        return
+
+    daily_charge = user.ip_limit * settings.device_price_per_day
+    days_left = int(user.balance / daily_charge) if daily_charge > 0 else 999
+
+    text = f"📱 Одновременных IP: {user.ip_limit}\n💸 Расход: {daily_charge}₽/день\n📅 Хватит на: {days_left} дней"
+
+    await callback.message.edit_text(text, reply_markup=ip_limit_kb())  # type: ignore[union-attr]
+    await callback.answer()
+
+
+@router.callback_query(MenuCB.filter(F.action == "add_ip"))
+async def add_ip(callback: CallbackQuery, session: AsyncSession) -> None:
+    telegram_id = callback.from_user.id
+    user_stmt = select(User).where(User.telegram_id == telegram_id)
+    user_result = await session.execute(user_stmt)
+    user = user_result.scalar_one_or_none()
+    if not user:
+        await callback.answer("Пользователь не найден", show_alert=True)
+        return
+
+    if user.balance < Decimal(str(settings.device_price_per_day)):
+        await callback.message.edit_text(  # type: ignore[union-attr]
+            f"Недостаточно средств. Нужно минимум {settings.device_price_per_day}₽.",
+            reply_markup=topup_button(),
+        )
+        await callback.answer()
+        return
+
+    if not user.marzban_username:
+        await callback.answer("Сначала создайте подключение через /start", show_alert=True)
+        return
+
+    new_limit = user.ip_limit + 1
+    client = get_default_client()
+
+    try:
+        await client.set_ip_limit(user.marzban_username, new_limit)
+    except Exception:
+        logger.exception("Failed to update ip_limit in Marzban")
+        await callback.answer("Ошибка Marzban. Попробуйте позже.", show_alert=True)
+        return
+
+    user.ip_limit = new_limit
+    await session.flush()
+
+    await callback.message.edit_text(  # type: ignore[union-attr]
+        f"✅ Добавлено! Одновременных IP: {new_limit}",
+        reply_markup=ip_limit_kb(),
+    )
+    await callback.answer()
+
+
+@router.callback_query(MenuCB.filter(F.action == "remove_ip"))
+async def remove_ip(callback: CallbackQuery, session: AsyncSession) -> None:
+    telegram_id = callback.from_user.id
+    user_stmt = select(User).where(User.telegram_id == telegram_id)
+    user_result = await session.execute(user_stmt)
+    user = user_result.scalar_one_or_none()
+    if not user:
+        await callback.answer("Пользователь не найден", show_alert=True)
+        return
+
+    if user.ip_limit <= 1:
+        await callback.answer("Минимум 1 IP.", show_alert=True)
+        return
+
+    new_limit = user.ip_limit - 1
+    client = get_default_client()
+
+    try:
+        await client.set_ip_limit(user.marzban_username, new_limit)
+    except Exception:
+        logger.exception("Failed to update ip_limit in Marzban")
+        await callback.answer("Ошибка Marzban. Попробуйте позже.", show_alert=True)
+        return
+
+    user.ip_limit = new_limit
+    await session.flush()
+
+    await callback.message.edit_text(  # type: ignore[union-attr]
+        f"Убрано. Одновременных IP: {new_limit}",
+        reply_markup=ip_limit_kb(),
+    )
+    await callback.answer()

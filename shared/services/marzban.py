@@ -115,6 +115,16 @@ def get_marzban_client(base_url: str, username: str, password: str) -> MarzbanCl
     return _clients[key]
 
 
+def get_default_client() -> MarzbanClient:
+    from shared.config import settings
+
+    return get_marzban_client(
+        settings.marzban_default_url,
+        settings.marzban_default_username,
+        settings.marzban_default_password,
+    )
+
+
 async def close_all_clients() -> None:
     for client in _clients.values():
         await client.close()

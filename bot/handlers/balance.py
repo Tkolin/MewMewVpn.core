@@ -6,7 +6,7 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.keyboards.inline import (
@@ -18,7 +18,6 @@ from bot.keyboards.inline import (
 )
 from shared.config import settings
 from shared.models.billing_log import BillingLog
-from shared.models.device import Device
 from shared.models.payment import Payment
 from shared.models.user import User
 
@@ -40,11 +39,7 @@ async def show_balance(callback: CallbackQuery, session: AsyncSession) -> None:
         await callback.answer("Пользователь не найден", show_alert=True)
         return
 
-    device_stmt = select(func.coalesce(func.sum(Device.ip_limit), 0)).where(Device.user_id == user.id)
-    device_result = await session.execute(device_stmt)
-    total_devices = int(device_result.scalar())
-
-    daily_charge = total_devices * settings.device_price_per_day
+    daily_charge = user.ip_limit * settings.device_price_per_day
     days_left = int(user.balance / daily_charge) if daily_charge > 0 else 999
 
     text = f"💰 Баланс: {user.balance}₽\n💸 Расход: {daily_charge}₽/день\n📅 Хватит на: {days_left} дней"

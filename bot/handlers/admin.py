@@ -21,8 +21,6 @@ from bot.keyboards.inline import (
     confirm_broadcast_kb,
 )
 from shared.config import settings
-from shared.models.device import Device
-from shared.models.location import Location
 from shared.models.payment import Payment
 from shared.models.user import User
 from shared.services.notifications import broadcast_message
@@ -51,11 +49,11 @@ async def cmd_admin(message: Message, session: AsyncSession) -> None:
     # Statistics
     user_count = (await session.execute(select(func.count()).select_from(User))).scalar()
 
-    active_users_stmt = select(func.count(func.distinct(Device.user_id))).where(Device.ip_limit > 0)
+    active_users_stmt = select(func.count()).select_from(User).where(User.ip_limit > 0)
     active_users = (await session.execute(active_users_stmt)).scalar()
 
-    total_devices = (
-        await session.execute(select(func.coalesce(func.sum(Device.ip_limit), 0)).where(Device.ip_limit > 0))
+    total_ips = (
+        await session.execute(select(func.coalesce(func.sum(User.ip_limit), 0)).where(User.ip_limit > 0))
     ).scalar()
 
     today = datetime.now(UTC).date()
@@ -84,7 +82,7 @@ async def cmd_admin(message: Message, session: AsyncSession) -> None:
         f"📊 Статистика:\n\n"
         f"👥 Юзеров: {user_count}\n"
         f"✅ Активных: {active_users}\n"
-        f"📱 Устройств: {total_devices}\n"
+        f"📱 Всего IP: {total_ips}\n"
         f"💰 Выручка сегодня: {revenue_today}₽\n"
         f"💰 Выручка за месяц: {revenue_month}₽\n"
         f"⏸ Списание: {billing_status}"
@@ -127,8 +125,6 @@ async def admin_process_user_search(message: Message, state: FSMContext, session
         await message.answer("Пользователь не найден.")
         return
 
-    total_devices = sum(d.ip_limit for d in user.devices)
-
     ref_count_stmt = select(func.count()).select_from(User).where(User.referrer_id == user.id)
     ref_count = (await session.execute(ref_count_stmt)).scalar()
 
@@ -138,7 +134,7 @@ async def admin_process_user_search(message: Message, state: FSMContext, session
         f"Username: @{user.username or '—'}\n"
         f"Имя: {user.first_name or '—'}\n"
         f"Баланс: {user.balance}₽\n"
-        f"Устройств: {total_devices}\n"
+        f"IP лимит: {user.ip_limit}\n"
         f"Рефералов: {ref_count}\n"
         f"Реф. %: {user.referral_percent}%\n"
         f"Активен: {'✅' if user.is_active else '❌'}\n"
@@ -289,18 +285,9 @@ async def admin_broadcast_audience(
     if audience == "all":
         stmt = select(User.telegram_id).where(User.is_active.is_(True))
     elif audience == "active":
-        stmt = (
-            select(User.telegram_id)
-            .join(Device, Device.user_id == User.id)
-            .where(User.is_active.is_(True), Device.ip_limit > 0)
-            .distinct()
-        )
+        stmt = select(User.telegram_id).where(User.is_active.is_(True), User.ip_limit > 0)
     else:  # inactive
-        active_users = select(Device.user_id).where(Device.ip_limit > 0).distinct().subquery()
-        stmt = select(User.telegram_id).where(
-            User.is_active.is_(True),
-            User.id.notin_(select(active_users.c.user_id)),
-        )
+        stmt = select(User.telegram_id).where(User.is_active.is_(True), User.ip_limit == 0)
 
     result = await session.execute(stmt)
     user_ids = [row[0] for row in result.all()]
@@ -357,77 +344,6 @@ async def admin_toggle_billing(callback: CallbackQuery) -> None:
 
     await callback.message.edit_text(status, reply_markup=admin_menu_kb())  # type: ignore[union-attr]
     await callback.answer()
-
-
-# ── Locations Management ──
-
-
-@router.callback_query(AdminCB.filter(F.action == "locations"))
-async def admin_locations(callback: CallbackQuery, session: AsyncSession) -> None:
-    if not is_admin(callback.from_user.id):
-        return
-
-    loc_stmt = select(Location)
-    loc_result = await session.execute(loc_stmt)
-    locations = list(loc_result.scalars().all())
-
-    if not locations:
-        await callback.message.edit_text(  # type: ignore[union-attr]
-            "Нет локаций.", reply_markup=admin_menu_kb()
-        )
-        await callback.answer()
-        return
-
-    text = "🌍 Локации:\n\n"
-    for loc in locations:
-        # Count devices on this location
-        dev_stmt = select(func.coalesce(func.sum(Device.ip_limit), 0)).where(Device.location_id == loc.id)
-        dev_count = (await session.execute(dev_stmt)).scalar()
-
-        status = "✅ online" if loc.is_available else "❌ offline"
-        text += f"{loc.flag} {loc.name} — {status} — {dev_count} устройств\n"
-
-    from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
-
-    buttons: list[list[InlineKeyboardButton]] = []
-    for loc in locations:
-        toggle_text = "❌" if loc.is_available else "✅"
-        buttons.append(
-            [
-                InlineKeyboardButton(
-                    text=f"{toggle_text} {loc.flag} {loc.name}",
-                    callback_data=AdminCB(action="toggle_location", target_id=loc.id).pack(),
-                )
-            ]
-        )
-    buttons.append([InlineKeyboardButton(text="◀️ Назад", callback_data=AdminCB(action="back").pack())])
-
-    await callback.message.edit_text(  # type: ignore[union-attr]
-        text, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons)
-    )
-    await callback.answer()
-
-
-@router.callback_query(AdminCB.filter(F.action == "toggle_location"))
-async def admin_toggle_location(callback: CallbackQuery, callback_data: AdminCB, session: AsyncSession) -> None:
-    if not is_admin(callback.from_user.id):
-        return
-
-    loc_stmt = select(Location).where(Location.id == callback_data.target_id)
-    loc_result = await session.execute(loc_stmt)
-    location = loc_result.scalar_one_or_none()
-    if not location:
-        await callback.answer("Локация не найдена.", show_alert=True)
-        return
-
-    location.is_available = not location.is_available
-    await session.flush()
-
-    status = "включена" if location.is_available else "отключена"
-    await callback.answer(f"Локация {location.name} {status}")
-
-    # Refresh locations list
-    await admin_locations(callback, session)
 
 
 @router.callback_query(AdminCB.filter(F.action == "back"))

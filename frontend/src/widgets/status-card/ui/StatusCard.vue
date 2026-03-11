@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { AppCard, AppBadge, AppSkeleton } from '@/shared/ui'
-import { formatMoneyShort, daysText, devicesText } from '@/shared/lib/formatters'
+import { formatMoneyShort, daysText } from '@/shared/lib/formatters'
 import type { User } from '@/entities/user'
 import { Smartphone, Zap, Calendar, Users } from 'lucide-vue-next'
 
@@ -62,7 +62,7 @@ const statusText = computed(() =>
         </div>
         <div class="status-row">
           <Smartphone :size="16" class="status-icon" />
-          <span>{{ devicesText(user.devices_count) }}</span>
+          <span>IP: {{ user.ip_limit }}</span>
         </div>
         <div class="status-row">
           <Zap :size="16" class="status-icon" />

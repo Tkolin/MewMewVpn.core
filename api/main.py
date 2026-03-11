@@ -12,7 +12,7 @@ from aiogram.enums import ParseMode
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.routers import devices, payments, referral, user, webhooks
+from api.routers import payments, referral, user, webhooks
 from shared.config import settings
 from shared.models.base import engine
 from shared.services.marzban import close_all_clients
@@ -72,7 +72,6 @@ app.add_middleware(
 # Mount routers under /api prefix
 api_router_prefix = "/api"
 app.include_router(user.router, prefix=api_router_prefix)
-app.include_router(devices.router, prefix=api_router_prefix)
 app.include_router(payments.router, prefix=api_router_prefix)
 app.include_router(referral.router, prefix=api_router_prefix)
 app.include_router(webhooks.router, prefix=api_router_prefix)

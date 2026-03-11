@@ -11,7 +11,7 @@ import { Smartphone, Users, ChevronRight } from 'lucide-vue-next'
 
 const router = useRouter()
 const userStore = useUserStore()
-const { addDevice, removeDevice, loading: devicesLoading } = useDevices()
+const { addIp, removeIp, loading: devicesLoading } = useDevices()
 
 const deviceSheetOpen = ref(false)
 
@@ -31,18 +31,12 @@ function goReferral() {
   router.push('/referral')
 }
 
-async function handleAddDevice() {
-  const locations = userStore.connection?.locations
-  if (locations?.length) {
-    await addDevice(locations[0].id)
-  }
+async function handleAddIp() {
+  await addIp()
 }
 
-async function handleRemoveDevice() {
-  const locations = userStore.connection?.locations
-  if (locations?.length) {
-    await removeDevice(locations[0].id)
-  }
+async function handleRemoveIp() {
+  await removeIp()
 }
 </script>
 
@@ -60,8 +54,8 @@ async function handleRemoveDevice() {
       <AppCard :clickable="true" padding="md" @click="openDeviceSheet">
         <div class="menu-item">
           <Smartphone :size="20" class="menu-item__icon" />
-          <span class="menu-item__label">Устройства</span>
-          <span class="menu-item__value">{{ userStore.user?.devices_count ?? 0 }}</span>
+          <span class="menu-item__label">Одновременных IP</span>
+          <span class="menu-item__value">{{ userStore.user?.ip_limit ?? 0 }}</span>
           <ChevronRight :size="18" class="menu-item__arrow" />
         </div>
       </AppCard>
@@ -78,18 +72,18 @@ async function handleRemoveDevice() {
 
     <AppSheet
       :open="deviceSheetOpen"
-      title="Устройства"
+      title="Одновременных IP"
       @close="deviceSheetOpen = false"
     >
       <div class="device-sheet">
         <p class="device-sheet__hint">
-          Добавьте или удалите устройства. Каждое устройство стоит 5 ₽/день.
+          Добавьте или уберите одновременные IP-адреса. Каждый IP стоит 5 ₽/день.
         </p>
         <DeviceCounter
-          :count="userStore.user?.devices_count ?? 0"
+          :count="userStore.user?.ip_limit ?? 0"
           :loading="devicesLoading"
-          @add="handleAddDevice"
-          @remove="handleRemoveDevice"
+          @add="handleAddIp"
+          @remove="handleRemoveIp"
         />
       </div>
     </AppSheet>

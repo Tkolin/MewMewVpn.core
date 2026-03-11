@@ -41,7 +41,7 @@ services:
     container_name: vpn-frontend
     restart: unless-stopped
     ports:
-      - "3000:80"
+      - "3067:80"
     networks:
       - vpnbot
 

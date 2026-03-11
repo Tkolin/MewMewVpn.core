@@ -64,9 +64,7 @@ async def show_connection(callback: CallbackQuery, session: AsyncSession) -> Non
 
 
 @router.callback_query(LocationCB.filter(F.action == "connect"))
-async def create_connection(
-    callback: CallbackQuery, callback_data: LocationCB, session: AsyncSession
-) -> None:
+async def create_connection(callback: CallbackQuery, callback_data: LocationCB, session: AsyncSession) -> None:
     telegram_id = callback.from_user.id
     user_stmt = select(User).where(User.telegram_id == telegram_id)
     user_result = await session.execute(user_stmt)
@@ -78,9 +76,7 @@ async def create_connection(
     location_id = callback_data.location_id
 
     # Check if already connected to this location
-    existing_stmt = select(Device).where(
-        Device.user_id == user.id, Device.location_id == location_id
-    )
+    existing_stmt = select(Device).where(Device.user_id == user.id, Device.location_id == location_id)
     existing_result = await session.execute(existing_stmt)
     if existing_result.scalar_one_or_none():
         await callback.answer("У вас уже есть подключение к этой локации.", show_alert=True)
@@ -94,9 +90,7 @@ async def create_connection(
         return
 
     marzban_username = f"u{user.id}_{location_id}"
-    client = get_marzban_client(
-        location.marzban_url, location.marzban_username, location.marzban_password
-    )
+    client = get_marzban_client(location.marzban_url, location.marzban_username, location.marzban_password)
 
     try:
         marzban_user = await client.create_user(marzban_username, ip_limit=0)
@@ -124,17 +118,14 @@ async def create_connection(
     from bot.keyboards.inline import device_actions_kb
 
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"✅ Подключение к {location.flag} {location.name} создано!\n\n"
-        "Теперь добавьте устройство:",
+        f"✅ Подключение к {location.flag} {location.name} создано!\n\nТеперь добавьте устройство:",
         reply_markup=device_actions_kb(location_id),
     )
     await callback.answer()
 
 
 @router.callback_query(LocationCB.filter(F.action == "key"))
-async def show_key(
-    callback: CallbackQuery, callback_data: LocationCB, session: AsyncSession
-) -> None:
+async def show_key(callback: CallbackQuery, callback_data: LocationCB, session: AsyncSession) -> None:
     telegram_id = callback.from_user.id
     user_stmt = select(User).where(User.telegram_id == telegram_id)
     user_result = await session.execute(user_stmt)
@@ -143,9 +134,7 @@ async def show_key(
         await callback.answer("Пользователь не найден", show_alert=True)
         return
 
-    device_stmt = select(Device).where(
-        Device.user_id == user.id, Device.location_id == callback_data.location_id
-    )
+    device_stmt = select(Device).where(Device.user_id == user.id, Device.location_id == callback_data.location_id)
     device_result = await session.execute(device_stmt)
     device = device_result.scalar_one_or_none()
     if not device:
@@ -155,9 +144,7 @@ async def show_key(
     # Refresh links from Marzban
     loc = device.location
     if loc:
-        client = get_marzban_client(
-            loc.marzban_url, loc.marzban_username, loc.marzban_password
-        )
+        client = get_marzban_client(loc.marzban_url, loc.marzban_username, loc.marzban_password)
         try:
             marzban_data = await client.get_user(device.marzban_username)
             links = marzban_data.get("links", [])

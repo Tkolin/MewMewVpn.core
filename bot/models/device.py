@@ -18,17 +18,13 @@ class Device(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    location_id: Mapped[int] = mapped_column(
-        ForeignKey("locations.id", ondelete="RESTRICT"), nullable=False
-    )
+    location_id: Mapped[int] = mapped_column(ForeignKey("locations.id", ondelete="RESTRICT"), nullable=False)
     marzban_username: Mapped[str] = mapped_column(String(255), nullable=False)
     subscription_url: Mapped[str | None] = mapped_column(Text)
     vless_link: Mapped[str | None] = mapped_column(Text)
     ip_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )

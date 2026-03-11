@@ -26,18 +26,14 @@ logger = logging.getLogger(__name__)
 
 
 @router.callback_query(PaymentMethodCB.filter(F.method == "stars"))
-async def pay_with_stars(
-    callback: CallbackQuery, callback_data: PaymentMethodCB, session: AsyncSession
-) -> None:
+async def pay_with_stars(callback: CallbackQuery, callback_data: PaymentMethodCB, session: AsyncSession) -> None:
     amount = callback_data.amount
     await callback.answer()
     await send_stars_invoice(callback.bot, callback.from_user.id, amount)  # type: ignore[arg-type]
 
 
 @router.callback_query(PaymentMethodCB.filter(F.method == "yoomoney"))
-async def pay_with_yoomoney(
-    callback: CallbackQuery, callback_data: PaymentMethodCB, session: AsyncSession
-) -> None:
+async def pay_with_yoomoney(callback: CallbackQuery, callback_data: PaymentMethodCB, session: AsyncSession) -> None:
     amount = callback_data.amount
     telegram_id = callback.from_user.id
 
@@ -77,9 +73,7 @@ async def pay_with_yoomoney(
 
 
 @router.callback_query(PaymentMethodCB.filter(F.method == "heleket"))
-async def pay_with_heleket(
-    callback: CallbackQuery, callback_data: PaymentMethodCB, session: AsyncSession
-) -> None:
+async def pay_with_heleket(callback: CallbackQuery, callback_data: PaymentMethodCB, session: AsyncSession) -> None:
     amount = callback_data.amount
     telegram_id = callback.from_user.id
 
@@ -160,7 +154,6 @@ async def process_successful_stars_payment(message: Message, session: AsyncSessi
     await process_successful_payment(session, message.bot, user.id, rub_amount, payment.id)  # type: ignore[arg-type]
 
     await message.answer(
-        f"💰 Баланс пополнен на {rub_amount}₽ ({stars_amount} ⭐).\n"
-        f"Текущий баланс: {user.balance + rub_amount}₽",
+        f"💰 Баланс пополнен на {rub_amount}₽ ({stars_amount} ⭐).\nТекущий баланс: {user.balance + rub_amount}₽",
         reply_markup=main_menu_kb(),
     )

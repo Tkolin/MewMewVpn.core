@@ -28,17 +28,12 @@ async def show_cabinet(callback: CallbackQuery, session: AsyncSession) -> None:
         return
 
     # Calculate total devices
-    device_stmt = select(func.coalesce(func.sum(Device.ip_limit), 0)).where(
-        Device.user_id == user.id
-    )
+    device_stmt = select(func.coalesce(func.sum(Device.ip_limit), 0)).where(Device.user_id == user.id)
     device_result = await session.execute(device_stmt)
     total_devices = int(device_result.scalar())
 
     # Get device breakdown by location
-    loc_stmt = (
-        select(Device)
-        .where(Device.user_id == user.id, Device.ip_limit > 0)
-    )
+    loc_stmt = select(Device).where(Device.user_id == user.id, Device.ip_limit > 0)
     loc_result = await session.execute(loc_stmt)
     active_devices = list(loc_result.scalars().all())
 

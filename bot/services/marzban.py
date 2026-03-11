@@ -55,10 +55,13 @@ class MarzbanClient:
                 last_exc = exc
                 logger.warning(
                     "Marzban request %s %s attempt %d failed: %s",
-                    method, path, attempt + 1, exc,
+                    method,
+                    path,
+                    attempt + 1,
+                    exc,
                 )
                 if attempt < max_retries - 1:
-                    await asyncio.sleep(2 ** attempt)
+                    await asyncio.sleep(2**attempt)
         raise last_exc  # type: ignore[misc]
 
     async def create_user(

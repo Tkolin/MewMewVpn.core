@@ -22,9 +22,7 @@ async def notify_low_balance(bot: Bot, telegram_id: int, balance: Decimal, days_
 
 async def notify_last_day(bot: Bot, telegram_id: int, balance: Decimal) -> None:
     kb = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="💰 Пополнить сейчас", callback_data="balance:topup")]
-        ]
+        inline_keyboard=[[InlineKeyboardButton(text="💰 Пополнить сейчас", callback_data="balance:topup")]]
     )
     await bot.send_message(
         telegram_id,
@@ -51,9 +49,7 @@ async def notify_vpn_restored(bot: Bot, telegram_id: int, devices_count: int) ->
     )
 
 
-async def notify_referral_bonus(
-    bot: Bot, referrer_telegram_id: int, bonus: Decimal
-) -> None:
+async def notify_referral_bonus(bot: Bot, referrer_telegram_id: int, bonus: Decimal) -> None:
     await bot.send_message(
         referrer_telegram_id,
         f"🎉 Ваш реферал пополнил баланс! Вам +{bonus}₽",

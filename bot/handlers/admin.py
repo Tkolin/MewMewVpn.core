@@ -51,16 +51,11 @@ async def cmd_admin(message: Message, session: AsyncSession) -> None:
     # Statistics
     user_count = (await session.execute(select(func.count()).select_from(User))).scalar()
 
-    active_users_stmt = (
-        select(func.count(func.distinct(Device.user_id)))
-        .where(Device.ip_limit > 0)
-    )
+    active_users_stmt = select(func.count(func.distinct(Device.user_id))).where(Device.ip_limit > 0)
     active_users = (await session.execute(active_users_stmt)).scalar()
 
     total_devices = (
-        await session.execute(
-            select(func.coalesce(func.sum(Device.ip_limit), 0)).where(Device.ip_limit > 0)
-        )
+        await session.execute(select(func.coalesce(func.sum(Device.ip_limit), 0)).where(Device.ip_limit > 0))
     ).scalar()
 
     today = datetime.now(UTC).date()
@@ -189,16 +184,13 @@ async def admin_credit_process(message: Message, state: FSMContext, session: Asy
     await session.flush()
 
     await message.answer(
-        f"✅ Начислено {amount}₽ пользователю {user.telegram_id}.\n"
-        f"Новый баланс: {user.balance}₽",
+        f"✅ Начислено {amount}₽ пользователю {user.telegram_id}.\nНовый баланс: {user.balance}₽",
         reply_markup=admin_menu_kb(),
     )
 
 
 @router.callback_query(AdminCB.filter(F.action == "block"))
-async def admin_block_user(
-    callback: CallbackQuery, callback_data: AdminCB, session: AsyncSession
-) -> None:
+async def admin_block_user(callback: CallbackQuery, callback_data: AdminCB, session: AsyncSession) -> None:
     if not is_admin(callback.from_user.id):
         return
 
@@ -221,9 +213,7 @@ async def admin_block_user(
 
 
 @router.callback_query(AdminCB.filter(F.action == "set_ref_pct"))
-async def admin_set_ref_pct_start(
-    callback: CallbackQuery, callback_data: AdminCB, state: FSMContext
-) -> None:
+async def admin_set_ref_pct_start(callback: CallbackQuery, callback_data: AdminCB, state: FSMContext) -> None:
     if not is_admin(callback.from_user.id):
         return
     await state.set_state(AdminStates.waiting_ref_percent)
@@ -233,9 +223,7 @@ async def admin_set_ref_pct_start(
 
 
 @router.message(AdminStates.waiting_ref_percent)
-async def admin_set_ref_pct_process(
-    message: Message, state: FSMContext, session: AsyncSession
-) -> None:
+async def admin_set_ref_pct_process(message: Message, state: FSMContext, session: AsyncSession) -> None:
     if not is_admin(message.from_user.id):  # type: ignore[union-attr]
         return
 
@@ -308,9 +296,7 @@ async def admin_broadcast_audience(
             .distinct()
         )
     else:  # inactive
-        active_users = (
-            select(Device.user_id).where(Device.ip_limit > 0).distinct().subquery()
-        )
+        active_users = select(Device.user_id).where(Device.ip_limit > 0).distinct().subquery()
         stmt = select(User.telegram_id).where(
             User.is_active.is_(True),
             User.id.notin_(select(active_users.c.user_id)),
@@ -330,9 +316,7 @@ async def admin_broadcast_audience(
 
 
 @router.callback_query(AdminCB.filter(F.action == "confirm_broadcast"))
-async def admin_broadcast_confirm(
-    callback: CallbackQuery, state: FSMContext, session: AsyncSession
-) -> None:
+async def admin_broadcast_confirm(callback: CallbackQuery, state: FSMContext, session: AsyncSession) -> None:
     if not is_admin(callback.from_user.id):
         return
 
@@ -397,9 +381,7 @@ async def admin_locations(callback: CallbackQuery, session: AsyncSession) -> Non
     text = "🌍 Локации:\n\n"
     for loc in locations:
         # Count devices on this location
-        dev_stmt = select(func.coalesce(func.sum(Device.ip_limit), 0)).where(
-            Device.location_id == loc.id
-        )
+        dev_stmt = select(func.coalesce(func.sum(Device.ip_limit), 0)).where(Device.location_id == loc.id)
         dev_count = (await session.execute(dev_stmt)).scalar()
 
         status = "✅ online" if loc.is_available else "❌ offline"
@@ -418,9 +400,7 @@ async def admin_locations(callback: CallbackQuery, session: AsyncSession) -> Non
                 )
             ]
         )
-    buttons.append(
-        [InlineKeyboardButton(text="◀️ Назад", callback_data=AdminCB(action="back").pack())]
-    )
+    buttons.append([InlineKeyboardButton(text="◀️ Назад", callback_data=AdminCB(action="back").pack())])
 
     await callback.message.edit_text(  # type: ignore[union-attr]
         text, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons)
@@ -429,9 +409,7 @@ async def admin_locations(callback: CallbackQuery, session: AsyncSession) -> Non
 
 
 @router.callback_query(AdminCB.filter(F.action == "toggle_location"))
-async def admin_toggle_location(
-    callback: CallbackQuery, callback_data: AdminCB, session: AsyncSession
-) -> None:
+async def admin_toggle_location(callback: CallbackQuery, callback_data: AdminCB, session: AsyncSession) -> None:
     if not is_admin(callback.from_user.id):
         return
 

@@ -40,20 +40,14 @@ async def show_balance(callback: CallbackQuery, session: AsyncSession) -> None:
         await callback.answer("Пользователь не найден", show_alert=True)
         return
 
-    device_stmt = select(func.coalesce(func.sum(Device.ip_limit), 0)).where(
-        Device.user_id == user.id
-    )
+    device_stmt = select(func.coalesce(func.sum(Device.ip_limit), 0)).where(Device.user_id == user.id)
     device_result = await session.execute(device_stmt)
     total_devices = int(device_result.scalar())
 
     daily_charge = total_devices * settings.device_price_per_day
     days_left = int(user.balance / daily_charge) if daily_charge > 0 else 999
 
-    text = (
-        f"💰 Баланс: {user.balance}₽\n"
-        f"💸 Расход: {daily_charge}₽/день\n"
-        f"📅 Хватит на: {days_left} дней"
-    )
+    text = f"💰 Баланс: {user.balance}₽\n💸 Расход: {daily_charge}₽/день\n📅 Хватит на: {days_left} дней"
 
     await callback.message.edit_text(text, reply_markup=balance_menu_kb())  # type: ignore[union-attr]
     await callback.answer()
@@ -155,10 +149,7 @@ async def show_billing_history(callback: CallbackQuery, session: AsyncSession) -
         return
 
     billing_stmt = (
-        select(BillingLog)
-        .where(BillingLog.user_id == user.id)
-        .order_by(BillingLog.created_at.desc())
-        .limit(15)
+        select(BillingLog).where(BillingLog.user_id == user.id).order_by(BillingLog.created_at.desc()).limit(15)
     )
     billing_result = await session.execute(billing_stmt)
     logs = list(billing_result.scalars().all())

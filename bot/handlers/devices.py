@@ -43,12 +43,7 @@ async def show_devices(callback: CallbackQuery, session: AsyncSession) -> None:
     daily_charge = total_devices * settings.device_price_per_day
     days_left = int(user.balance / daily_charge) if daily_charge > 0 else 999
 
-    text = (
-        f"📱 Устройства\n\n"
-        f"Активных: {total_devices}\n"
-        f"Расход: {daily_charge}₽/день\n"
-        f"Хватит на: {days_left} дней\n\n"
-    )
+    text = f"📱 Устройства\n\nАктивных: {total_devices}\nРасход: {daily_charge}₽/день\nХватит на: {days_left} дней\n\n"
 
     if devices:
         for d in devices:
@@ -84,9 +79,7 @@ async def manage_device_location(callback: CallbackQuery, callback_data: DeviceC
 
 
 @router.callback_query(DeviceCB.filter(F.action == "add"))
-async def add_device(
-    callback: CallbackQuery, callback_data: DeviceCB, session: AsyncSession
-) -> None:
+async def add_device(callback: CallbackQuery, callback_data: DeviceCB, session: AsyncSession) -> None:
     telegram_id = callback.from_user.id
     user_stmt = select(User).where(User.telegram_id == telegram_id)
     user_result = await session.execute(user_stmt)
@@ -106,9 +99,7 @@ async def add_device(
         return
 
     location_id = callback_data.location_id
-    device_stmt = select(Device).where(
-        Device.user_id == user.id, Device.location_id == location_id
-    )
+    device_stmt = select(Device).where(Device.user_id == user.id, Device.location_id == location_id)
     device_result = await session.execute(device_stmt)
     device = device_result.scalar_one_or_none()
 
@@ -121,9 +112,7 @@ async def add_device(
     location = loc_result.scalar_one()
 
     new_limit = device.ip_limit + 1
-    client = get_marzban_client(
-        location.marzban_url, location.marzban_username, location.marzban_password
-    )
+    client = get_marzban_client(location.marzban_url, location.marzban_username, location.marzban_password)
 
     try:
         await client.set_ip_limit(device.marzban_username, new_limit)
@@ -143,9 +132,7 @@ async def add_device(
 
 
 @router.callback_query(DeviceCB.filter(F.action == "remove"))
-async def remove_device(
-    callback: CallbackQuery, callback_data: DeviceCB, session: AsyncSession
-) -> None:
+async def remove_device(callback: CallbackQuery, callback_data: DeviceCB, session: AsyncSession) -> None:
     telegram_id = callback.from_user.id
     user_stmt = select(User).where(User.telegram_id == telegram_id)
     user_result = await session.execute(user_stmt)
@@ -155,9 +142,7 @@ async def remove_device(
         return
 
     location_id = callback_data.location_id
-    device_stmt = select(Device).where(
-        Device.user_id == user.id, Device.location_id == location_id
-    )
+    device_stmt = select(Device).where(Device.user_id == user.id, Device.location_id == location_id)
     device_result = await session.execute(device_stmt)
     device = device_result.scalar_one_or_none()
 
@@ -170,9 +155,7 @@ async def remove_device(
     location = loc_result.scalar_one()
 
     new_limit = device.ip_limit - 1
-    client = get_marzban_client(
-        location.marzban_url, location.marzban_username, location.marzban_password
-    )
+    client = get_marzban_client(location.marzban_url, location.marzban_username, location.marzban_password)
 
     try:
         await client.set_ip_limit(device.marzban_username, new_limit)

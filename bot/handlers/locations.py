@@ -15,9 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 @router.callback_query(LocationCB.filter(F.action == "select"))
-async def select_location(
-    callback: CallbackQuery, callback_data: LocationCB, session: AsyncSession
-) -> None:
+async def select_location(callback: CallbackQuery, callback_data: LocationCB, session: AsyncSession) -> None:
     loc_stmt = select(Location).where(Location.id == callback_data.location_id)
     loc_result = await session.execute(loc_stmt)
     location = loc_result.scalar_one_or_none()
@@ -31,7 +29,6 @@ async def select_location(
         return
 
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"{location.flag} {location.name}\n\n"
-        f"Сервер: {'✅ Доступен' if location.is_available else '❌ Недоступен'}",
+        f"{location.flag} {location.name}\n\nСервер: {'✅ Доступен' if location.is_available else '❌ Недоступен'}",
     )
     await callback.answer()

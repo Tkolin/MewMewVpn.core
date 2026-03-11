@@ -35,12 +35,7 @@ async def run_daily_billing(session: AsyncSession, bot: object) -> None:
     price = Decimal(str(settings.device_price_per_day))
 
     # Find users with active devices (ip_limit > 0)
-    stmt = (
-        select(User.id)
-        .join(Device, Device.user_id == User.id)
-        .where(Device.ip_limit > 0)
-        .group_by(User.id)
-    )
+    stmt = select(User.id).join(Device, Device.user_id == User.id).where(Device.ip_limit > 0).group_by(User.id)
     result = await session.execute(stmt)
     user_ids = [row[0] for row in result.all()]
 
@@ -126,9 +121,7 @@ async def _bill_user(
         for device in devices:
             from bot.models.location import Location
 
-            loc_result = await session.execute(
-                select(Location).where(Location.id == device.location_id)
-            )
+            loc_result = await session.execute(select(Location).where(Location.id == device.location_id))
             location = loc_result.scalar_one()
 
             try:
@@ -139,9 +132,7 @@ async def _bill_user(
                 )
                 await client.set_ip_limit(device.marzban_username, 0)
             except Exception:
-                logger.exception(
-                    "Failed to set ip_limit=0 in Marzban for device %d", device.id
-                )
+                logger.exception("Failed to set ip_limit=0 in Marzban for device %d", device.id)
 
         await session.flush()
 
@@ -170,9 +161,7 @@ async def restore_devices_after_payment(session: AsyncSession, bot: object, user
         if device.ip_limit > 0:
             from bot.models.location import Location
 
-            loc_result = await session.execute(
-                select(Location).where(Location.id == device.location_id)
-            )
+            loc_result = await session.execute(select(Location).where(Location.id == device.location_id))
             location = loc_result.scalar_one()
             try:
                 client = get_marzban_client(

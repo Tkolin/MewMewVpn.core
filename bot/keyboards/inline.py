@@ -42,9 +42,22 @@ class BroadcastCB(CallbackData, prefix="broadcast"):
 # ── Keyboards ──
 
 
-def main_menu_kb() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
+def main_menu_kb(
+    hiddify_links: list[tuple[str, str, str]] | None = None,
+) -> InlineKeyboardMarkup:
+    """Main menu keyboard.
+
+    Args:
+        hiddify_links: optional list of (flag, name, hiddify_url) for deep link buttons.
+    """
+    buttons: list[list[InlineKeyboardButton]] = []
+    if hiddify_links:
+        for flag, name, url in hiddify_links:
+            buttons.append(
+                [InlineKeyboardButton(text=f"📲 Hiddify — {flag} {name}", url=url)]
+            )
+    buttons.extend(
+        [
             [
                 InlineKeyboardButton(text="💰 Баланс", callback_data=MenuCB(action="balance").pack()),
                 InlineKeyboardButton(text="🌍 Подключение", callback_data=MenuCB(action="connection").pack()),
@@ -55,6 +68,7 @@ def main_menu_kb() -> InlineKeyboardMarkup:
             ],
         ]
     )
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
 def balance_menu_kb() -> InlineKeyboardMarkup:

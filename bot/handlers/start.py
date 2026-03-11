@@ -20,8 +20,15 @@ router = Router()
 logger = logging.getLogger(__name__)
 
 
-async def _build_main_menu_text(user: User, session: AsyncSession, *, greeting_name: str | None = None) -> str:
-    """Build main menu text with user info and connection links."""
+async def _build_main_menu_text(
+    user: User, session: AsyncSession, *, greeting_name: str | None = None
+) -> tuple[str, list[tuple[str, str, str]]]:
+    """Build main menu text with user info and connection links.
+
+    Returns:
+        Tuple of (text, hiddify_links) where hiddify_links is a list of
+        (flag, name, hiddify_deep_link_url) for active devices.
+    """
     # Fetch devices with locations
     device_stmt = select(Device).where(Device.user_id == user.id)
     device_result = await session.execute(device_stmt)
@@ -49,18 +56,22 @@ async def _build_main_menu_text(user: User, session: AsyncSession, *, greeting_n
 
     # Connection links
     active_devices = [d for d in devices if d.subscription_url and d.ip_limit > 0]
+    hiddify_links: list[tuple[str, str, str]] = []
     if active_devices:
         lines.append("")
         lines.append("🔗 Ссылки для подключения:")
         for d in active_devices:
             loc = d.location
             if loc:
+                full_sub_url = loc.marzban_url.rstrip("/") + d.subscription_url
+                hiddify_url = f"hiddify://import/{full_sub_url}"
                 lines.append(f"\n{loc.flag} {loc.name}:")
-                lines.append(f"`{d.subscription_url}`")
+                lines.append(f"```\n{full_sub_url}\n```")
+                hiddify_links.append((loc.flag, loc.name, hiddify_url))
     elif not devices:
         lines.append("\n🌍 Нажмите «Подключение» чтобы создать первое подключение.")
 
-    return "\n".join(lines)
+    return "\n".join(lines), hiddify_links
 
 
 @router.message(CommandStart())
@@ -130,10 +141,10 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
             except Exception:
                 logger.exception("Failed to auto-create connection for user %d", user.id)
 
-    text = await _build_main_menu_text(
+    text, hiddify_links = await _build_main_menu_text(
         user, session, greeting_name=message.from_user.first_name  # type: ignore[union-attr]
     )
-    await message.answer(text, reply_markup=main_menu_kb(), parse_mode="Markdown")
+    await message.answer(text, reply_markup=main_menu_kb(hiddify_links), parse_mode="Markdown")
 
 
 @router.callback_query(MenuCB.filter(F.action == "main"))
@@ -147,10 +158,10 @@ async def back_to_main(callback: CallbackQuery, session: AsyncSession) -> None:
         await callback.answer("Пользователь не найден", show_alert=True)
         return
 
-    text = await _build_main_menu_text(user, session)
+    text, hiddify_links = await _build_main_menu_text(user, session)
     await callback.message.edit_text(  # type: ignore[union-attr]
         text,
-        reply_markup=main_menu_kb(),
+        reply_markup=main_menu_kb(hiddify_links),
         parse_mode="Markdown",
     )
     await callback.answer()

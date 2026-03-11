@@ -1,0 +1,29 @@
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/',
+    component: () => import('@/pages/home/ui/HomePage.vue'),
+  },
+  {
+    path: '/install',
+    component: () => import('@/pages/install/ui/InstallPage.vue'),
+  },
+  {
+    path: '/install/steps',
+    component: () => import('@/pages/install/ui/InstallStepsPage.vue'),
+  },
+  {
+    path: '/topup',
+    component: () => import('@/pages/topup/ui/TopUpPage.vue'),
+  },
+  {
+    path: '/referral',
+    component: () => import('@/pages/referral/ui/ReferralPage.vue'),
+  },
+]
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes,
+})

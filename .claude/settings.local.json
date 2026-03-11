@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find \"E:/WORK/TklStudio/TklVPN\" -maxdepth 3 -type f -name \"*.md\" 2>/dev/null | head -20)"
+    ]
+  }
+}

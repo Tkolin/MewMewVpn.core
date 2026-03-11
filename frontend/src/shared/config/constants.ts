@@ -1,0 +1,43 @@
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
+
+export const DEVICE_PRICE_PER_DAY = 5
+
+export const TOPUP_PRESETS = [100, 300, 500] as const
+
+export const MIN_TOPUP_AMOUNT = 10
+export const MAX_TOPUP_AMOUNT = 100_000
+
+export const PAYMENT_PROVIDERS = {
+  stars: { label: 'Telegram Stars', icon: 'Star' },
+  yoomoney: { label: 'YooMoney', icon: 'CreditCard' },
+  heleket: { label: 'Криптовалюта', icon: 'Bitcoin' },
+} as const
+
+export type PaymentProvider = keyof typeof PAYMENT_PROVIDERS
+
+export const INSTALL_LINKS = {
+  ios: {
+    store: 'https://apps.apple.com/app/hiddify-proxy-vpn/id6596777532',
+    label: 'Открыть App Store',
+  },
+  android: {
+    store: 'https://play.google.com/store/apps/details?id=app.hiddify.com',
+    label: 'Открыть Google Play',
+  },
+  windows: {
+    store: 'https://github.com/hiddify/hiddify-app/releases/latest',
+    label: 'Скачать .exe',
+  },
+  macos: {
+    store: 'https://apps.apple.com/app/hiddify-proxy-vpn/id6596777532',
+    label: 'Открыть App Store',
+  },
+  linux: {
+    store: 'https://github.com/hiddify/hiddify-app/releases/latest',
+    label: 'Инструкция по установке',
+  },
+} as const
+
+export type Platform = keyof typeof INSTALL_LINKS
+
+export const SUPPORT_BOT = 'tklvpn_support'

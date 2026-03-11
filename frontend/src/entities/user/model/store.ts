@@ -1,0 +1,39 @@
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+import type { User, UserConnection } from './types'
+import { userApi } from '../api/userApi'
+
+export const useUserStore = defineStore('user', () => {
+  const user = ref<User | null>(null)
+  const connection = ref<UserConnection | null>(null)
+  const loading = ref(false)
+  const error = ref<string | null>(null)
+
+  async function fetchUser() {
+    loading.value = true
+    error.value = null
+    try {
+      user.value = await userApi.getMe()
+    } catch (e) {
+      error.value = 'Не удалось загрузить данные'
+      throw e
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function fetchConnection() {
+    try {
+      connection.value = await userApi.getConnection()
+    } catch (e) {
+      error.value = 'Не удалось загрузить соединение'
+      throw e
+    }
+  }
+
+  async function refresh() {
+    await fetchUser()
+  }
+
+  return { user, connection, loading, error, fetchUser, fetchConnection, refresh }
+})

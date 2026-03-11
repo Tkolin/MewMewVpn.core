@@ -22,13 +22,20 @@ python -m alembic revision --autogenerate -m "description"
 # Frontend development
 cd frontend && npm run dev       # dev server on port 3000
 cd frontend && npm run build     # type-check + production build
-```
 
-No test suite or linter is configured for either backend or frontend.
+# Linting
+ruff check bot/                  # Python lint
+ruff format --check bot/         # Python format check
+cd frontend && npm run lint      # ESLint (Vue/TS)
+
+# Pre-commit hooks
+pre-commit install               # install hooks (one-time)
+pre-commit run --all-files       # run manually
+```
 
 ## Deployment
 
-GitHub Actions (`.github/workflows/deploy.yml`) auto-deploys on push to `main`: SSH into production server at `/opt/vpn-bot`, pulls, rebuilds Docker, restarts. Alembic migrations run automatically on container startup via Dockerfile CMD.
+GitHub Actions (`.github/workflows/ci-cd.yml`): runs ruff (backend) and ESLint + vue-tsc (frontend) on all pushes/PRs to `main`, then auto-deploys on push to `main` via SSH. Alembic migrations run automatically on container startup via Dockerfile CMD.
 
 ## Architecture
 

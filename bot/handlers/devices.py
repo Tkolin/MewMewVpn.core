@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from decimal import Decimal
 
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.types import CallbackQuery
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,7 +25,7 @@ router = Router()
 logger = logging.getLogger(__name__)
 
 
-@router.callback_query(MenuCB.filter(lambda c: c.action == "devices"))
+@router.callback_query(MenuCB.filter(F.action == "devices"))
 async def show_devices(callback: CallbackQuery, session: AsyncSession) -> None:
     telegram_id = callback.from_user.id
     user_stmt = select(User).where(User.telegram_id == telegram_id)
@@ -77,7 +77,7 @@ async def show_devices(callback: CallbackQuery, session: AsyncSession) -> None:
     await callback.answer()
 
 
-@router.callback_query(DeviceCB.filter(lambda c: c.action == "manage"))
+@router.callback_query(DeviceCB.filter(F.action == "manage"))
 async def manage_device_location(callback: CallbackQuery, callback_data: DeviceCB) -> None:
     await callback.message.edit_text(  # type: ignore[union-attr]
         "Выберите действие:",
@@ -86,7 +86,7 @@ async def manage_device_location(callback: CallbackQuery, callback_data: DeviceC
     await callback.answer()
 
 
-@router.callback_query(DeviceCB.filter(lambda c: c.action == "add"))
+@router.callback_query(DeviceCB.filter(F.action == "add"))
 async def add_device(
     callback: CallbackQuery, callback_data: DeviceCB, session: AsyncSession
 ) -> None:
@@ -145,7 +145,7 @@ async def add_device(
     await callback.answer()
 
 
-@router.callback_query(DeviceCB.filter(lambda c: c.action == "remove"))
+@router.callback_query(DeviceCB.filter(F.action == "remove"))
 async def remove_device(
     callback: CallbackQuery, callback_data: DeviceCB, session: AsyncSession
 ) -> None:

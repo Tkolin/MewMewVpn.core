@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from decimal import Decimal
 
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.filters import CommandStart
 from aiogram.types import CallbackQuery, Message
 from sqlalchemy import select
@@ -61,7 +61,7 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
     )
 
 
-@router.callback_query(MenuCB.filter(lambda c: c.action == "main"))
+@router.callback_query(MenuCB.filter(F.action == "main"))
 async def back_to_main(callback: CallbackQuery) -> None:
     await callback.message.edit_text(  # type: ignore[union-attr]
         "Главное меню — выберите действие:",

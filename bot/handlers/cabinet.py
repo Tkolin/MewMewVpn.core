@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from decimal import Decimal
 
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.types import CallbackQuery
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,7 +19,7 @@ router = Router()
 logger = logging.getLogger(__name__)
 
 
-@router.callback_query(MenuCB.filter(lambda c: c.action == "cabinet"))
+@router.callback_query(MenuCB.filter(F.action == "cabinet"))
 async def show_cabinet(callback: CallbackQuery, session: AsyncSession) -> None:
     telegram_id = callback.from_user.id
     stmt = select(User).where(User.telegram_id == telegram_id)

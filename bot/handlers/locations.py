@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.types import CallbackQuery
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +14,7 @@ router = Router()
 logger = logging.getLogger(__name__)
 
 
-@router.callback_query(LocationCB.filter(lambda c: c.action == "select"))
+@router.callback_query(LocationCB.filter(F.action == "select"))
 async def select_location(
     callback: CallbackQuery, callback_data: LocationCB, session: AsyncSession
 ) -> None:

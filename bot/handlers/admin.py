@@ -99,7 +99,7 @@ async def cmd_admin(message: Message, session: AsyncSession) -> None:
     await message.answer(text, reply_markup=admin_menu_kb())
 
 
-@router.callback_query(AdminCB.filter(lambda c: c.action == "users"))
+@router.callback_query(AdminCB.filter(F.action == "users"))
 async def admin_search_user(callback: CallbackQuery, state: FSMContext) -> None:
     if not is_admin(callback.from_user.id):
         return
@@ -154,7 +154,7 @@ async def admin_process_user_search(message: Message, state: FSMContext, session
     await message.answer(text, reply_markup=admin_user_kb(user.id))
 
 
-@router.callback_query(AdminCB.filter(lambda c: c.action == "credit"))
+@router.callback_query(AdminCB.filter(F.action == "credit"))
 async def admin_credit_start(callback: CallbackQuery, callback_data: AdminCB, state: FSMContext) -> None:
     if not is_admin(callback.from_user.id):
         return
@@ -196,7 +196,7 @@ async def admin_credit_process(message: Message, state: FSMContext, session: Asy
     )
 
 
-@router.callback_query(AdminCB.filter(lambda c: c.action == "block"))
+@router.callback_query(AdminCB.filter(F.action == "block"))
 async def admin_block_user(
     callback: CallbackQuery, callback_data: AdminCB, session: AsyncSession
 ) -> None:
@@ -221,7 +221,7 @@ async def admin_block_user(
     await callback.answer()
 
 
-@router.callback_query(AdminCB.filter(lambda c: c.action == "set_ref_pct"))
+@router.callback_query(AdminCB.filter(F.action == "set_ref_pct"))
 async def admin_set_ref_pct_start(
     callback: CallbackQuery, callback_data: AdminCB, state: FSMContext
 ) -> None:
@@ -269,7 +269,7 @@ async def admin_set_ref_pct_process(
 # ── Broadcast ──
 
 
-@router.callback_query(AdminCB.filter(lambda c: c.action == "broadcast"))
+@router.callback_query(AdminCB.filter(F.action == "broadcast"))
 async def admin_broadcast_start(callback: CallbackQuery, state: FSMContext) -> None:
     if not is_admin(callback.from_user.id):
         return
@@ -330,7 +330,7 @@ async def admin_broadcast_audience(
     await callback.answer()
 
 
-@router.callback_query(AdminCB.filter(lambda c: c.action == "confirm_broadcast"))
+@router.callback_query(AdminCB.filter(F.action == "confirm_broadcast"))
 async def admin_broadcast_confirm(
     callback: CallbackQuery, state: FSMContext, session: AsyncSession
 ) -> None:
@@ -354,7 +354,7 @@ async def admin_broadcast_confirm(
     )
 
 
-@router.callback_query(AdminCB.filter(lambda c: c.action == "cancel_broadcast"))
+@router.callback_query(AdminCB.filter(F.action == "cancel_broadcast"))
 async def admin_broadcast_cancel(callback: CallbackQuery, state: FSMContext) -> None:
     await state.clear()
     await callback.message.edit_text("Рассылка отменена.", reply_markup=admin_menu_kb())  # type: ignore[union-attr]
@@ -364,7 +364,7 @@ async def admin_broadcast_cancel(callback: CallbackQuery, state: FSMContext) -> 
 # ── Billing Toggle ──
 
 
-@router.callback_query(AdminCB.filter(lambda c: c.action == "toggle_billing"))
+@router.callback_query(AdminCB.filter(F.action == "toggle_billing"))
 async def admin_toggle_billing(callback: CallbackQuery) -> None:
     if not is_admin(callback.from_user.id):
         return
@@ -379,7 +379,7 @@ async def admin_toggle_billing(callback: CallbackQuery) -> None:
 # ── Locations Management ──
 
 
-@router.callback_query(AdminCB.filter(lambda c: c.action == "locations"))
+@router.callback_query(AdminCB.filter(F.action == "locations"))
 async def admin_locations(callback: CallbackQuery, session: AsyncSession) -> None:
     if not is_admin(callback.from_user.id):
         return
@@ -429,7 +429,7 @@ async def admin_locations(callback: CallbackQuery, session: AsyncSession) -> Non
     await callback.answer()
 
 
-@router.callback_query(AdminCB.filter(lambda c: c.action == "toggle_location"))
+@router.callback_query(AdminCB.filter(F.action == "toggle_location"))
 async def admin_toggle_location(
     callback: CallbackQuery, callback_data: AdminCB, session: AsyncSession
 ) -> None:
@@ -453,7 +453,7 @@ async def admin_toggle_location(
     await admin_locations(callback, session)
 
 
-@router.callback_query(AdminCB.filter(lambda c: c.action == "back"))
+@router.callback_query(AdminCB.filter(F.action == "back"))
 async def admin_back(callback: CallbackQuery) -> None:
     if not is_admin(callback.from_user.id):
         return

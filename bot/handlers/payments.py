@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 # ── Payment Method Selection ──
 
 
-@router.callback_query(PaymentMethodCB.filter(lambda c: c.method == "stars"))
+@router.callback_query(PaymentMethodCB.filter(F.method == "stars"))
 async def pay_with_stars(
     callback: CallbackQuery, callback_data: PaymentMethodCB, session: AsyncSession
 ) -> None:
@@ -35,7 +35,7 @@ async def pay_with_stars(
     await send_stars_invoice(callback.bot, callback.from_user.id, amount)  # type: ignore[arg-type]
 
 
-@router.callback_query(PaymentMethodCB.filter(lambda c: c.method == "yoomoney"))
+@router.callback_query(PaymentMethodCB.filter(F.method == "yoomoney"))
 async def pay_with_yoomoney(
     callback: CallbackQuery, callback_data: PaymentMethodCB, session: AsyncSession
 ) -> None:
@@ -77,7 +77,7 @@ async def pay_with_yoomoney(
     await callback.answer()
 
 
-@router.callback_query(PaymentMethodCB.filter(lambda c: c.method == "heleket"))
+@router.callback_query(PaymentMethodCB.filter(F.method == "heleket"))
 async def pay_with_heleket(
     callback: CallbackQuery, callback_data: PaymentMethodCB, session: AsyncSession
 ) -> None:

@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from decimal import Decimal
 
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.types import CallbackQuery
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +16,7 @@ router = Router()
 logger = logging.getLogger(__name__)
 
 
-@router.callback_query(MenuCB.filter(lambda c: c.action == "referral"))
+@router.callback_query(MenuCB.filter(F.action == "referral"))
 async def show_referral(callback: CallbackQuery, session: AsyncSession) -> None:
     telegram_id = callback.from_user.id
     user_stmt = select(User).where(User.telegram_id == telegram_id)

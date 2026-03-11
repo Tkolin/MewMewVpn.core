@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.types import BufferedInputFile, CallbackQuery
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,7 +23,7 @@ router = Router()
 logger = logging.getLogger(__name__)
 
 
-@router.callback_query(MenuCB.filter(lambda c: c.action == "connection"))
+@router.callback_query(MenuCB.filter(F.action == "connection"))
 async def show_connection(callback: CallbackQuery, session: AsyncSession) -> None:
     telegram_id = callback.from_user.id
     user_stmt = select(User).where(User.telegram_id == telegram_id)
@@ -63,7 +63,7 @@ async def show_connection(callback: CallbackQuery, session: AsyncSession) -> Non
     await callback.answer()
 
 
-@router.callback_query(LocationCB.filter(lambda c: c.action == "connect"))
+@router.callback_query(LocationCB.filter(F.action == "connect"))
 async def create_connection(
     callback: CallbackQuery, callback_data: LocationCB, session: AsyncSession
 ) -> None:
@@ -131,7 +131,7 @@ async def create_connection(
     await callback.answer()
 
 
-@router.callback_query(LocationCB.filter(lambda c: c.action == "key"))
+@router.callback_query(LocationCB.filter(F.action == "key"))
 async def show_key(
     callback: CallbackQuery, callback_data: LocationCB, session: AsyncSession
 ) -> None:

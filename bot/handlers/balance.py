@@ -32,7 +32,7 @@ class TopupStates(StatesGroup):
     waiting_custom_amount = State()
 
 
-@router.callback_query(MenuCB.filter(lambda c: c.action == "balance"))
+@router.callback_query(MenuCB.filter(F.action == "balance"))
 async def show_balance(callback: CallbackQuery, session: AsyncSession) -> None:
     telegram_id = callback.from_user.id
     stmt = select(User).where(User.telegram_id == telegram_id)
@@ -61,7 +61,7 @@ async def show_balance(callback: CallbackQuery, session: AsyncSession) -> None:
     await callback.answer()
 
 
-@router.callback_query(BalanceCB.filter(lambda c: c.action == "topup"))
+@router.callback_query(BalanceCB.filter(F.action == "topup"))
 async def topup_select_amount(callback: CallbackQuery) -> None:
     await callback.message.edit_text(  # type: ignore[union-attr]
         "Выберите сумму пополнения:", reply_markup=topup_amounts_kb()
@@ -69,7 +69,7 @@ async def topup_select_amount(callback: CallbackQuery) -> None:
     await callback.answer()
 
 
-@router.callback_query(BalanceCB.filter(lambda c: c.action == "amount"))
+@router.callback_query(BalanceCB.filter(F.action == "amount"))
 async def topup_select_method(callback: CallbackQuery, callback_data: BalanceCB) -> None:
     amount = callback_data.amount
     await callback.message.edit_text(  # type: ignore[union-attr]
@@ -79,7 +79,7 @@ async def topup_select_method(callback: CallbackQuery, callback_data: BalanceCB)
     await callback.answer()
 
 
-@router.callback_query(BalanceCB.filter(lambda c: c.action == "custom"))
+@router.callback_query(BalanceCB.filter(F.action == "custom"))
 async def topup_custom_amount(callback: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(TopupStates.waiting_custom_amount)
     await callback.message.edit_text("Введите сумму пополнения (в рублях):")  # type: ignore[union-attr]
@@ -107,7 +107,7 @@ async def process_custom_amount(message: Message, state: FSMContext) -> None:
     )
 
 
-@router.callback_query(BalanceCB.filter(lambda c: c.action == "history"))
+@router.callback_query(BalanceCB.filter(F.action == "history"))
 async def show_payment_history(callback: CallbackQuery, session: AsyncSession) -> None:
     telegram_id = callback.from_user.id
     stmt = select(User).where(User.telegram_id == telegram_id)
@@ -145,7 +145,7 @@ async def show_payment_history(callback: CallbackQuery, session: AsyncSession) -
     await callback.answer()
 
 
-@router.callback_query(BalanceCB.filter(lambda c: c.action == "billing_history"))
+@router.callback_query(BalanceCB.filter(F.action == "billing_history"))
 async def show_billing_history(callback: CallbackQuery, session: AsyncSession) -> None:
     telegram_id = callback.from_user.id
     stmt = select(User).where(User.telegram_id == telegram_id)

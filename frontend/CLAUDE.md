@@ -11,8 +11,8 @@ Telegram Mini App for a VPN service (TklVPN). Built with Vue 3 + TypeScript, run
 - `npm run dev` — Start dev server (port 3000, all interfaces)
 - `npm run build` — Type-check with vue-tsc then build with Vite
 - `npm run preview` — Preview production build
-
-No test runner or linter is configured.
+- `npm run lint` — Run ESLint
+- `npm run lint:fix` — Run ESLint with auto-fix
 
 ## Architecture (Feature-Sliced Design)
 

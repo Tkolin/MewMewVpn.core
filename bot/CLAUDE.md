@@ -25,9 +25,13 @@ cd frontend && npm run build            # production build
 
 # Deploy (via GitHub Actions on push to main)
 # SSH to production server at /opt/vpn-bot
-```
 
-No test suite or linter is configured.
+# Linting (ruff)
+ruff check bot/                  # lint
+ruff format --check bot/         # format check
+ruff check --fix bot/            # auto-fix
+ruff format bot/                 # auto-format
+```
 
 ## Architecture
 

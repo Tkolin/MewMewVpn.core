@@ -53,9 +53,7 @@ def main_menu_kb(
     buttons: list[list[InlineKeyboardButton]] = []
     if hiddify_links:
         for flag, name, url in hiddify_links:
-            buttons.append(
-                [InlineKeyboardButton(text=f"📲 Hiddify — {flag} {name}", url=url)]
-            )
+            buttons.append([InlineKeyboardButton(text=f"📲 Hiddify — {flag} {name}", url=url)])
     buttons.extend(
         [
             [

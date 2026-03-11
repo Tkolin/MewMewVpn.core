@@ -136,13 +136,17 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
                 await session.flush()
                 logger.info(
                     "Auto-created connection for user %d at %s %s",
-                    user.id, location.flag, location.name,
+                    user.id,
+                    location.flag,
+                    location.name,
                 )
             except Exception:
                 logger.exception("Failed to auto-create connection for user %d", user.id)
 
     text, hiddify_links = await _build_main_menu_text(
-        user, session, greeting_name=message.from_user.first_name  # type: ignore[union-attr]
+        user,
+        session,
+        greeting_name=message.from_user.first_name,  # type: ignore[union-attr]
     )
     await message.answer(text, reply_markup=main_menu_kb(hiddify_links), parse_mode="Markdown")
 

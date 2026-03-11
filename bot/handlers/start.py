@@ -185,9 +185,7 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
         await message.answer(
             welcome_text,
             reply_markup=InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [InlineKeyboardButton(text="Далее ▶️", callback_data=MenuCB(action="main").pack())]
-                ]
+                inline_keyboard=[[InlineKeyboardButton(text="Далее ▶️", callback_data=MenuCB(action="main").pack())]]
             ),
         )
         return

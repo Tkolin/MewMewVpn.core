@@ -36,6 +36,15 @@ services:
     networks:
       - vpnbot
 
+  frontend:
+    build: ./frontend
+    container_name: vpn-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    networks:
+      - vpnbot
+
 volumes:
   pgdata:
 

@@ -4,7 +4,6 @@ import logging
 
 from aiogram import Bot
 
-from bot.config import settings
 from bot.models.base import async_session_factory
 from bot.services.billing import run_daily_billing
 

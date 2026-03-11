@@ -7,7 +7,7 @@ from aiogram.types import CallbackQuery
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.keyboards.inline import LocationCB, locations_kb
+from bot.keyboards.inline import LocationCB
 from bot.models.location import Location
 
 router = Router()

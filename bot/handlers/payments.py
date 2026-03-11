@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from aiogram import F, Router
@@ -10,7 +10,6 @@ from aiogram.types import CallbackQuery, Message, PreCheckoutQuery
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.config import settings
 from bot.keyboards.inline import PaymentMethodCB, main_menu_kb
 from bot.models.payment import Payment
 from bot.models.user import User
@@ -153,7 +152,7 @@ async def process_successful_stars_payment(message: Message, session: AsyncSessi
         provider="stars",
         provider_payment_id=sp.telegram_payment_charge_id,
         status="completed",
-        completed_at=datetime.now(timezone.utc),
+        completed_at=datetime.now(UTC),
     )
     session.add(payment)
     await session.flush()

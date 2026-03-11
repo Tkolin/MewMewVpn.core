@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from aiogram import F, Router
 from aiogram.types import CallbackQuery
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.config import settings
@@ -65,10 +65,7 @@ async def show_devices(callback: CallbackQuery, session: AsyncSession) -> None:
 
     if loc_data:
         # Show device actions per location
-        if len(loc_data) == 1:
-            kb = device_actions_kb(loc_data[0][0])
-        else:
-            kb = device_location_select_kb(loc_data, "manage")
+        kb = device_actions_kb(loc_data[0][0]) if len(loc_data) == 1 else device_location_select_kb(loc_data, "manage")
     else:
         text += "\nУ вас нет подключений. Создайте первое через 🌍 Подключение."
         kb = main_menu_kb()

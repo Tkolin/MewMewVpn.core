@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from aiogram import F, Router
@@ -16,7 +16,6 @@ from bot.config import settings
 from bot.keyboards.inline import (
     AdminCB,
     BroadcastCB,
-    admin_location_kb,
     admin_menu_kb,
     admin_user_kb,
     broadcast_audience_kb,
@@ -64,7 +63,7 @@ async def cmd_admin(message: Message, session: AsyncSession) -> None:
         )
     ).scalar()
 
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     revenue_today = (
         await session.execute(
             select(func.coalesce(func.sum(Payment.amount), 0)).where(

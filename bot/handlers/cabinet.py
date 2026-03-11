@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from decimal import Decimal
 
 from aiogram import F, Router
 from aiogram.types import CallbackQuery
@@ -10,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.config import settings
 from bot.keyboards.inline import MenuCB, cabinet_kb
-from bot.models.billing_log import BillingLog
 from bot.models.device import Device
 from bot.models.referral import ReferralReward
 from bot.models.user import User

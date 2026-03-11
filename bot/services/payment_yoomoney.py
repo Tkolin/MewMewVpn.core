@@ -3,9 +3,6 @@ from __future__ import annotations
 import hashlib
 import logging
 import uuid
-from decimal import Decimal
-
-import httpx
 
 from bot.config import settings
 

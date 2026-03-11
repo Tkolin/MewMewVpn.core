@@ -43,7 +43,7 @@ async def show_connection(callback: CallbackQuery, session: AsyncSession) -> Non
         loc_result = await session.execute(loc_stmt)
         locs = list(loc_result.scalars().all())
 
-        loc_data = [(l.id, l.name, l.flag) for l in locs]
+        loc_data = [(loc.id, loc.name, loc.flag) for loc in locs]
         await callback.message.edit_text(  # type: ignore[union-attr]
             "🌍 У вас нет подключений.\nВыберите локацию для первого подключения:",
             reply_markup=locations_kb(loc_data, for_connection=True),
@@ -183,8 +183,9 @@ async def show_key(
     await callback.answer()
 
     # Send text message
-    from bot.keyboards.inline import back_button
     from aiogram.types import InlineKeyboardMarkup
+
+    from bot.keyboards.inline import back_button
 
     await callback.message.edit_text(  # type: ignore[union-attr]
         text,

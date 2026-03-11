@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime, timezone
+from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.config import settings
@@ -158,7 +158,7 @@ async def restore_devices_after_payment(session: AsyncSession, bot: object, user
 
     device_stmt = select(Device).where(Device.user_id == user_id, Device.ip_limit > 0)
     result = await session.execute(device_stmt)
-    devices = list(result.scalars().all())
+    list(result.scalars().all())
 
     # Find devices that are stored with ip_limit > 0 in DB but might be 0 in Marzban
     all_device_stmt = select(Device).where(Device.user_id == user_id)

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from decimal import Decimal
 
 from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
@@ -15,7 +14,6 @@ from bot.keyboards.inline import (
     BalanceCB,
     MenuCB,
     balance_menu_kb,
-    main_menu_kb,
     payment_method_kb,
     topup_amounts_kb,
 )
@@ -135,8 +133,9 @@ async def show_payment_history(callback: CallbackQuery, session: AsyncSession) -
             lines.append(f"{date_str} — пополнение +{p.amount}₽ {p.provider}")
         text = "\n".join(lines)
 
-    from bot.keyboards.inline import back_button
     from aiogram.types import InlineKeyboardMarkup
+
+    from bot.keyboards.inline import back_button
 
     await callback.message.edit_text(  # type: ignore[union-attr]
         f"📊 История платежей:\n\n{text}",
@@ -178,8 +177,9 @@ async def show_billing_history(callback: CallbackQuery, session: AsyncSession) -
                 lines.append(f"{date_str} — недостаточно средств ({log.amount}₽)")
         text = "\n".join(lines)
 
-    from bot.keyboards.inline import back_button
     from aiogram.types import InlineKeyboardMarkup
+
+    from bot.keyboards.inline import back_button
 
     await callback.message.edit_text(  # type: ignore[union-attr]
         f"📊 История списаний:\n\n{text}",

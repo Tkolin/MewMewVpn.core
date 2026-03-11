@@ -11,10 +11,56 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.config import settings
 from bot.keyboards.inline import MenuCB, main_menu_kb
+from bot.models.device import Device
+from bot.models.location import Location
 from bot.models.user import User
+from bot.services.marzban import get_marzban_client
 
 router = Router()
 logger = logging.getLogger(__name__)
+
+
+async def _build_main_menu_text(user: User, session: AsyncSession, *, greeting_name: str | None = None) -> str:
+    """Build main menu text with user info and connection links."""
+    # Fetch devices with locations
+    device_stmt = select(Device).where(Device.user_id == user.id)
+    device_result = await session.execute(device_stmt)
+    devices = list(device_result.scalars().all())
+
+    total_devices = sum(d.ip_limit for d in devices)
+    daily_charge = total_devices * settings.device_price_per_day
+    days_left = int(user.balance / daily_charge) if daily_charge > 0 else 0
+
+    # Header
+    lines = [f"👋 Привет, {greeting_name}!\n"] if greeting_name else ["📋 Главное меню\n"]
+
+    # User info
+    lines.append(f"💰 Баланс: {user.balance}₽")
+    if total_devices > 0:
+        device_info = ""
+        for d in devices:
+            if d.ip_limit > 0 and d.location:
+                device_info += f"{d.location.flag}×{d.ip_limit} "
+        lines.append(f"📱 Устройств: {total_devices} ({device_info.strip()})")
+        lines.append(f"💸 Расход: {daily_charge}₽/день")
+        lines.append(f"📅 Хватит на: {days_left} дней")
+    else:
+        lines.append("📱 Устройств: 0")
+
+    # Connection links
+    active_devices = [d for d in devices if d.subscription_url and d.ip_limit > 0]
+    if active_devices:
+        lines.append("")
+        lines.append("🔗 Ссылки для подключения:")
+        for d in active_devices:
+            loc = d.location
+            if loc:
+                lines.append(f"\n{loc.flag} {loc.name}:")
+                lines.append(f"`{d.subscription_url}`")
+    elif not devices:
+        lines.append("\n🌍 Нажмите «Подключение» чтобы создать первое подключение.")
+
+    return "\n".join(lines)
 
 
 @router.message(CommandStart())
@@ -45,26 +91,66 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
             telegram_id=telegram_id,
             username=message.from_user.username,  # type: ignore[union-attr]
             first_name=message.from_user.first_name,  # type: ignore[union-attr]
-            balance=Decimal("0"),
+            balance=Decimal("50"),
             referrer_id=referrer_id,
             referral_percent=Decimal(str(settings.referral_percent)),
         )
         session.add(user)
         await session.flush()
-        logger.info("New user registered: telegram_id=%d, referrer_id=%s", telegram_id, referrer_id)
+        logger.info("New user registered: telegram_id=%d, referrer_id=%s, balance=50₽", telegram_id, referrer_id)
 
-    await message.answer(
-        f"👋 Привет, {message.from_user.first_name}!\n\n"  # type: ignore[union-attr]
-        "Добро пожаловать в VPN-бот.\n"
-        "Выберите действие:",
-        reply_markup=main_menu_kb(),
+        # Auto-create default connection with 1 device
+        loc_stmt = select(Location).where(Location.is_available.is_(True)).order_by(Location.id).limit(1)
+        loc_result = await session.execute(loc_stmt)
+        location = loc_result.scalar_one_or_none()
+
+        if location:
+            marzban_username = f"u{user.id}_{location.id}"
+            client = get_marzban_client(location.marzban_url, location.marzban_username, location.marzban_password)
+            try:
+                marzban_user = await client.create_user(marzban_username, ip_limit=1)
+                links = marzban_user.get("links", [])
+                vless_link = links[0] if links else None
+                subscription_url = marzban_user.get("subscription_url")
+
+                device = Device(
+                    user_id=user.id,
+                    location_id=location.id,
+                    marzban_username=marzban_username,
+                    subscription_url=subscription_url,
+                    vless_link=vless_link,
+                    ip_limit=1,
+                )
+                session.add(device)
+                await session.flush()
+                logger.info(
+                    "Auto-created connection for user %d at %s %s",
+                    user.id, location.flag, location.name,
+                )
+            except Exception:
+                logger.exception("Failed to auto-create connection for user %d", user.id)
+
+    text = await _build_main_menu_text(
+        user, session, greeting_name=message.from_user.first_name  # type: ignore[union-attr]
     )
+    await message.answer(text, reply_markup=main_menu_kb(), parse_mode="Markdown")
 
 
 @router.callback_query(MenuCB.filter(F.action == "main"))
-async def back_to_main(callback: CallbackQuery) -> None:
+async def back_to_main(callback: CallbackQuery, session: AsyncSession) -> None:
+    telegram_id = callback.from_user.id
+    stmt = select(User).where(User.telegram_id == telegram_id)
+    result = await session.execute(stmt)
+    user = result.scalar_one_or_none()
+
+    if not user:
+        await callback.answer("Пользователь не найден", show_alert=True)
+        return
+
+    text = await _build_main_menu_text(user, session)
     await callback.message.edit_text(  # type: ignore[union-attr]
-        "Главное меню — выберите действие:",
+        text,
         reply_markup=main_menu_kb(),
+        parse_mode="Markdown",
     )
     await callback.answer()

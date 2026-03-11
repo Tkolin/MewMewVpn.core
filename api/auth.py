@@ -9,7 +9,7 @@ import logging
 import time
 from urllib.parse import parse_qs, unquote
 
-from bot.config import settings
+from shared.config import settings
 
 logger = logging.getLogger(__name__)
 

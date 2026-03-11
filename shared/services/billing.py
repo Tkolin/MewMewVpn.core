@@ -7,12 +7,12 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.config import settings
-from bot.models.billing_log import BillingLog
-from bot.models.device import Device
-from bot.models.user import User
-from bot.services.marzban import get_marzban_client
-from bot.services.notifications import (
+from shared.config import settings
+from shared.models.billing_log import BillingLog
+from shared.models.device import Device
+from shared.models.user import User
+from shared.services.marzban import get_marzban_client
+from shared.services.notifications import (
     notify_last_day,
     notify_low_balance,
     notify_vpn_disabled,
@@ -119,7 +119,7 @@ async def _bill_user(
         session.add(billing_log)
 
         for device in devices:
-            from bot.models.location import Location
+            from shared.models.location import Location
 
             loc_result = await session.execute(select(Location).where(Location.id == device.location_id))
             location = loc_result.scalar_one()
@@ -159,7 +159,7 @@ async def restore_devices_after_payment(session: AsyncSession, bot: object, user
     restored_count = 0
     for device in all_devices:
         if device.ip_limit > 0:
-            from bot.models.location import Location
+            from shared.models.location import Location
 
             loc_result = await session.execute(select(Location).where(Location.id == device.location_id))
             location = loc_result.scalar_one()
@@ -193,8 +193,8 @@ async def process_successful_payment(
 ) -> None:
     from aiogram import Bot
 
-    from bot.models.referral import ReferralReward
-    from bot.services.notifications import notify_referral_bonus
+    from shared.models.referral import ReferralReward
+    from shared.services.notifications import notify_referral_bonus
 
     assert isinstance(bot, Bot)
 

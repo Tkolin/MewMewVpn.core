@@ -9,13 +9,13 @@ from aiogram.types import BufferedInputFile, CallbackQuery, InlineKeyboardButton
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.config import settings
 from bot.keyboards.inline import MenuCB, main_menu_kb, onboarding_kb
-from bot.models.device import Device
-from bot.models.location import Location
-from bot.models.user import User
-from bot.services.marzban import get_marzban_client
 from bot.utils.qr import generate_qr_bytes
+from shared.config import settings
+from shared.models.device import Device
+from shared.models.location import Location
+from shared.models.user import User
+from shared.services.marzban import get_marzban_client
 
 router = Router()
 logger = logging.getLogger(__name__)

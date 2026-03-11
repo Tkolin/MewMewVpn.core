@@ -6,7 +6,7 @@
 import asyncio
 import sys
 
-from bot.services.marzban import MarzbanClient
+from shared.services.marzban import MarzbanClient
 
 BASE_URL = "http://77.110.103.87:18443"
 USERNAME = "admin"

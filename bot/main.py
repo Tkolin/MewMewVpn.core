@@ -9,12 +9,12 @@ from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
-from bot.config import settings
 from bot.handlers import get_all_routers
 from bot.middlewares.db import DbSessionMiddleware
-from bot.models.base import async_session_factory, engine
 from bot.scheduler.jobs import daily_billing_job
-from bot.services.marzban import close_all_clients
+from shared.config import settings
+from shared.models.base import async_session_factory, engine
+from shared.services.marzban import close_all_clients
 
 logging.basicConfig(
     level=logging.INFO,

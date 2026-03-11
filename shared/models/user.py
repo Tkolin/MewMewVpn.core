@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING
 from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Numeric, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from bot.models.base import Base
+from shared.models.base import Base
 
 if TYPE_CHECKING:
-    from bot.models.device import Device
-    from bot.models.payment import Payment
-    from bot.models.referral import ReferralReward
+    from shared.models.device import Device
+    from shared.models.payment import Payment
+    from shared.models.referral import ReferralReward
 
 
 class User(Base):

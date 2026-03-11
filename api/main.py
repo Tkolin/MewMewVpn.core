@@ -13,9 +13,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.routers import devices, payments, referral, user, webhooks
-from bot.config import settings
-from bot.models.base import engine
-from bot.services.marzban import close_all_clients
+from shared.config import settings
+from shared.models.base import engine
+from shared.services.marzban import close_all_clients
 
 logging.basicConfig(
     level=logging.INFO,

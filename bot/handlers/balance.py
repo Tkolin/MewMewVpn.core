@@ -9,7 +9,6 @@ from aiogram.types import CallbackQuery, Message
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.config import settings
 from bot.keyboards.inline import (
     BalanceCB,
     MenuCB,
@@ -17,10 +16,11 @@ from bot.keyboards.inline import (
     payment_method_kb,
     topup_amounts_kb,
 )
-from bot.models.billing_log import BillingLog
-from bot.models.device import Device
-from bot.models.payment import Payment
-from bot.models.user import User
+from shared.config import settings
+from shared.models.billing_log import BillingLog
+from shared.models.device import Device
+from shared.models.payment import Payment
+from shared.models.user import User
 
 router = Router()
 logger = logging.getLogger(__name__)

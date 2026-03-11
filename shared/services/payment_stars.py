@@ -6,7 +6,7 @@ from decimal import Decimal
 from aiogram import Bot
 from aiogram.types import LabeledPrice
 
-from bot.config import settings
+from shared.config import settings
 
 logger = logging.getLogger(__name__)
 

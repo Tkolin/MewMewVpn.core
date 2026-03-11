@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-TklVPN is a Telegram bot for VPN subscription management. Monorepo with Python backend (`bot/`) and Vue 3 frontend (`frontend/`).
+TklVPN is a Telegram bot for VPN subscription management. Monorepo with shared core (`shared/`), Telegram bot (`bot/`), REST API (`api/`), and Vue 3 frontend (`frontend/`).
 
 ## Commands
 
@@ -27,19 +27,18 @@ cd frontend && npm run build            # production build
 # SSH to production server at /opt/vpn-bot
 
 # Linting (ruff)
-ruff check bot/                  # lint
-ruff format --check bot/         # format check
-ruff check --fix bot/            # auto-fix
-ruff format bot/                 # auto-format
+ruff check bot/ api/ shared/     # lint
+ruff format --check bot/ api/ shared/  # format check
+ruff check --fix bot/ api/ shared/     # auto-fix
+ruff format bot/ api/ shared/          # auto-format
 ```
 
 ## Architecture
 
-**Backend (Python 3.12, aiogram 3.x, SQLAlchemy 2.x async, PostgreSQL 16)**
+**Bot module (Python 3.12, aiogram 3.x)**
 
 ```
 main.py                    → Bot startup, dispatcher, scheduler init
-config.py                  → Pydantic Settings (.env)
 handlers/                  → Aiogram routers (one per feature)
   ├── start.py             → Registration, referral deep links
   ├── devices.py           → VPN device CRUD
@@ -50,16 +49,22 @@ handlers/                  → Aiogram routers (one per feature)
   ├── cabinet.py           → User profile
   ├── referral.py          → Referral stats
   └── locations.py         → Server location selection
+middlewares/db.py          → Injects AsyncSession into handler kwargs
+keyboards/                 → InlineKeyboard builders
+scheduler/                 → APScheduler daily billing job
+utils/                     → QR code generation
+```
+
+**Shared module (`shared/`) — config, models, services used by both bot and api**
+
+```
+config.py                  → Pydantic Settings (.env)
+models/                    → SQLAlchemy ORM (User, Device, Location, Payment, BillingLog, ReferralReward)
 services/
   ├── marzban.py           → Marzban VPN panel API client (httpx)
   ├── billing.py           → Daily per-device billing logic
   ├── notifications.py     → Low balance / VPN status alerts
   └── payment_*.py         → Payment provider integrations
-models/                    → SQLAlchemy ORM (User, Device, Location, Payment, BillingLog, ReferralReward)
-middlewares/db.py          → Injects AsyncSession into handler kwargs
-keyboards/                 → InlineKeyboard builders
-scheduler/                 → APScheduler daily billing job
-utils/                     → QR code generation
 ```
 
 **Key patterns:**
@@ -68,6 +73,7 @@ utils/                     → QR code generation
 - Callback routing uses aiogram `CallbackData` factories (e.g., `MenuCB`, `DeviceCB`, `PaymentMethodCB`)
 - Routers registered in `handlers/__init__.py` and included into the main dispatcher in `main.py`
 - Config loaded from `.env` via Pydantic Settings; see `.env.example` for all variables
+- Imports: use `shared.*` for config/models/services, `bot.*` for bot-specific code
 
 **Frontend (Vue 3, TypeScript, Vite, Tailwind CSS)**
 

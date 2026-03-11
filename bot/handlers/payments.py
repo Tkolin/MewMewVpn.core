@@ -11,12 +11,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.keyboards.inline import PaymentMethodCB, main_menu_kb
-from bot.models.payment import Payment
-from bot.models.user import User
-from bot.services.billing import process_successful_payment
-from bot.services.payment_heleket import create_heleket_invoice
-from bot.services.payment_stars import send_stars_invoice, stars_to_rub
-from bot.services.payment_yoomoney import create_yoomoney_payment_url, generate_payment_label
+from shared.models.payment import Payment
+from shared.models.user import User
+from shared.services.billing import process_successful_payment
+from shared.services.payment_heleket import create_heleket_invoice
+from shared.services.payment_stars import send_stars_invoice, stars_to_rub
+from shared.services.payment_yoomoney import create_yoomoney_payment_url, generate_payment_label
 
 router = Router()
 logger = logging.getLogger(__name__)

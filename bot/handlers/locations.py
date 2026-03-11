@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.keyboards.inline import LocationCB
-from bot.models.location import Location
+from shared.models.location import Location
 
 router = Router()
 logger = logging.getLogger(__name__)

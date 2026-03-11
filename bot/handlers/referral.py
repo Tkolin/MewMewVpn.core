@@ -9,8 +9,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.keyboards.inline import MenuCB, back_button
-from bot.models.referral import ReferralReward
-from bot.models.user import User
+from shared.models.referral import ReferralReward
+from shared.models.user import User
 
 router = Router()
 logger = logging.getLogger(__name__)

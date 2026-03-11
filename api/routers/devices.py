@@ -10,10 +10,10 @@ from sqlalchemy import select
 
 from api.deps import CurrentUser, SessionDep
 from api.schemas import DeviceRequest
-from bot.config import settings
-from bot.models.device import Device
-from bot.models.location import Location
-from bot.services.marzban import get_marzban_client
+from shared.config import settings
+from shared.models.device import Device
+from shared.models.location import Location
+from shared.services.marzban import get_marzban_client
 
 router = APIRouter(prefix="/devices", tags=["devices"])
 logger = logging.getLogger(__name__)

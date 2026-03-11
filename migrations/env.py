@@ -7,8 +7,8 @@ from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from bot.config import settings
-from bot.models import Base
+from shared.config import settings
+from shared.models import Base
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url)

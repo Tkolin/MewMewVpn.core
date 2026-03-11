@@ -4,7 +4,7 @@ import hashlib
 import logging
 import uuid
 
-from bot.config import settings
+from shared.config import settings
 
 logger = logging.getLogger(__name__)
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-TklVPN — Telegram bot for VPN subscription management with a Telegram MiniApp frontend. Monorepo with Python backend (`bot/`) and Vue 3 frontend (`frontend/`). All user-facing text is in Russian.
+TklVPN — Telegram bot for VPN subscription management with a Telegram MiniApp frontend. Monorepo with shared Python core (`shared/`), Telegram bot (`bot/`), REST API (`api/`), and Vue 3 frontend (`frontend/`). All user-facing text is in Russian.
 
 ## Commands
 
@@ -24,8 +24,8 @@ cd frontend && npm run dev       # dev server on port 3000
 cd frontend && npm run build     # type-check + production build
 
 # Linting
-ruff check bot/                  # Python lint
-ruff format --check bot/         # Python format check
+ruff check bot/ api/ shared/     # Python lint
+ruff format --check bot/ api/ shared/  # Python format check
 cd frontend && npm run lint      # ESLint (Vue/TS)
 
 # Pre-commit hooks
@@ -39,17 +39,22 @@ GitHub Actions (`.github/workflows/ci-cd.yml`): runs ruff (backend) and ESLint +
 
 ## Architecture
 
-### Backend — `bot/`
+### Shared — `shared/`
+
+Common code used by both `bot/` and `api/`:
+
+- **config.py** — Pydantic Settings loading from `.env`.
+- **models/** — SQLAlchemy ORM: User, Device, Location, Payment, BillingLog, ReferralReward. User→Devices (one-to-many, cascade delete), User→Payments, Device→Location (many-to-one), User self-referencing FK for referrals.
+- **services/** — Business logic: Marzban VPN panel API client (httpx), daily billing, notifications, payment provider integrations (Stars/Yoomoney/Heleket).
+
+### Bot — `bot/`
 
 Python 3.12 | aiogram 3.x | SQLAlchemy 2.x async (asyncpg) | PostgreSQL 16 | APScheduler
 
 - **handlers/** — Aiogram routers, one per feature (start, devices, connection, balance, payments, admin, cabinet, referral, locations). Registered in `handlers/__init__.py`, included in dispatcher in `main.py`.
-- **services/** — Business logic: Marzban VPN panel API client (httpx), daily billing, notifications, payment provider integrations (Stars/Yoomoney/Heleket).
-- **models/** — SQLAlchemy ORM: User, Device, Location, Payment, BillingLog, ReferralReward. User→Devices (one-to-many, cascade delete), User→Payments, Device→Location (many-to-one), User self-referencing FK for referrals.
 - **middlewares/db.py** — Injects `AsyncSession` into handler kwargs.
 - **keyboards/** — InlineKeyboard builders.
 - **scheduler/** — APScheduler daily billing job.
-- **config.py** — Pydantic Settings loading from `.env`.
 
 Key patterns:
 - All DB/HTTP operations are async

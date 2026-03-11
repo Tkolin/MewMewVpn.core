@@ -9,8 +9,8 @@ from sqlalchemy import func, select
 
 from api.deps import CurrentUser, SessionDep
 from api.schemas import ReferralStatsResponse
-from bot.models.referral import ReferralReward
-from bot.models.user import User
+from shared.models.referral import ReferralReward
+from shared.models.user import User
 
 router = APIRouter(prefix="/referral", tags=["referral"])
 

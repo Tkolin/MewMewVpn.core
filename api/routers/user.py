@@ -7,10 +7,10 @@ from sqlalchemy import func, select
 
 from api.deps import CurrentUser, SessionDep
 from api.schemas import LocationOut, UserConnectionResponse, UserResponse
-from bot.config import settings
-from bot.models.device import Device
-from bot.models.location import Location
-from bot.models.user import User
+from shared.config import settings
+from shared.models.device import Device
+from shared.models.location import Location
+from shared.models.user import User
 
 router = APIRouter(prefix="/user", tags=["user"])
 

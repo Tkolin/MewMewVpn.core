@@ -9,11 +9,11 @@ from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.models.base import async_session_factory
-from bot.models.payment import Payment
-from bot.services.billing import process_successful_payment
-from bot.services.payment_heleket import verify_heleket_callback
-from bot.services.payment_yoomoney import parse_yoomoney_label, verify_yoomoney_notification
+from shared.models.base import async_session_factory
+from shared.models.payment import Payment
+from shared.services.billing import process_successful_payment
+from shared.services.payment_heleket import verify_heleket_callback
+from shared.services.payment_yoomoney import parse_yoomoney_label, verify_yoomoney_notification
 
 router = APIRouter(prefix="/webhook", tags=["webhooks"])
 logger = logging.getLogger(__name__)

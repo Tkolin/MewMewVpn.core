@@ -4,8 +4,8 @@ import logging
 
 from aiogram import Bot
 
-from bot.models.base import async_session_factory
-from bot.services.billing import run_daily_billing
+from shared.models.base import async_session_factory
+from shared.services.billing import run_daily_billing
 
 logger = logging.getLogger(__name__)
 

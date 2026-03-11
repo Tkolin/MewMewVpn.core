@@ -10,10 +10,10 @@ from fastapi import APIRouter, HTTPException, status
 
 from api.deps import CurrentUser, SessionDep
 from api.schemas import CreatePaymentRequest, CreatePaymentResponse
-from bot.models.payment import Payment
-from bot.services.payment_heleket import create_heleket_invoice
-from bot.services.payment_stars import rub_to_stars
-from bot.services.payment_yoomoney import create_yoomoney_payment_url, generate_payment_label
+from shared.models.payment import Payment
+from shared.services.payment_heleket import create_heleket_invoice
+from shared.services.payment_stars import rub_to_stars
+from shared.services.payment_yoomoney import create_yoomoney_payment_url, generate_payment_label
 
 router = APIRouter(prefix="/payments", tags=["payments"])
 logger = logging.getLogger(__name__)

@@ -10,8 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.auth import validate_init_data
-from bot.models.base import async_session_factory
-from bot.models.user import User
+from shared.models.base import async_session_factory
+from shared.models.user import User
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:

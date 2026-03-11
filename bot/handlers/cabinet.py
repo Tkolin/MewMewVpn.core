@@ -7,11 +7,11 @@ from aiogram.types import CallbackQuery
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.config import settings
 from bot.keyboards.inline import MenuCB, cabinet_kb
-from bot.models.device import Device
-from bot.models.referral import ReferralReward
-from bot.models.user import User
+from shared.config import settings
+from shared.models.device import Device
+from shared.models.referral import ReferralReward
+from shared.models.user import User
 
 router = Router()
 logger = logging.getLogger(__name__)

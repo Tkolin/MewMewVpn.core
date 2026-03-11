@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import Boolean, DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from bot.models.base import Base
+from shared.models.base import Base
 
 
 class Location(Base):

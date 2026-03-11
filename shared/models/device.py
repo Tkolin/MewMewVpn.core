@@ -6,11 +6,11 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from bot.models.base import Base
+from shared.models.base import Base
 
 if TYPE_CHECKING:
-    from bot.models.location import Location
-    from bot.models.user import User
+    from shared.models.location import Location
+    from shared.models.user import User
 
 
 class Device(Base):

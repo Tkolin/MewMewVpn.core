@@ -90,7 +90,7 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
         logger.info("New user registered: telegram_id=%d, referrer_id=%s, balance=50₽", telegram_id, referrer_id)
 
         # Auto-create Remnawave user with 1 device
-        rw_username = f"u{user.id}"
+        rw_username = f"u{user.id:04d}"
         try:
             rw_uuid, short_uuid, _sub_url = await create_vpn_user(
                 rw_username,

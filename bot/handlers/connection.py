@@ -55,8 +55,8 @@ async def show_connection(callback: CallbackQuery, session: AsyncSession) -> Non
 
     kb_buttons = []
     if full_sub_url:
-        hiddify_url = f"hiddify://import/{full_sub_url}"
-        kb_buttons.append([InlineKeyboardButton(text="📲 Открыть в Hiddify", url=hiddify_url)])
+        hiddify_url = full_sub_url
+        kb_buttons.append([InlineKeyboardButton(text="📲 Ссылка подключения", url=hiddify_url)])
     kb_buttons.append([back_button()])
 
     await callback.message.edit_text(  # type: ignore[union-attr]

@@ -37,7 +37,7 @@ def main_menu_kb(
 ) -> InlineKeyboardMarkup:
     buttons: list[list[InlineKeyboardButton]] = []
     if hiddify_url:
-        buttons.append([InlineKeyboardButton(text="📲 Открыть в Hiddify", url=hiddify_url)])
+        buttons.append([InlineKeyboardButton(text="📲 Ссылка подключения", url=hiddify_url)])
     buttons.append(
         [InlineKeyboardButton(text="💰 Пополнить", callback_data=BalanceCB(action="topup").pack())],
     )
@@ -206,7 +206,7 @@ def topup_button() -> InlineKeyboardMarkup:
 def onboarding_kb(hiddify_url: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="📲 Открыть в Hiddify", url=hiddify_url)],
+            [InlineKeyboardButton(text="📲 Ссылка подключения", url=hiddify_url)],
             [InlineKeyboardButton(text="Далее ▶️", callback_data=MenuCB(action="main").pack())],
         ]
     )

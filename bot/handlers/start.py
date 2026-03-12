@@ -41,7 +41,7 @@ def _build_main_menu_text(user: User, *, greeting_name: str | None = None) -> tu
     hiddify_url: str | None = None
     if user.short_uuid and user.ip_limit > 0:
         full_sub_url = build_subscription_url(user.short_uuid)
-        hiddify_url = f"hiddify://import/{full_sub_url}"
+        hiddify_url = full_sub_url
         lines.append("")
         lines.append("🔗 Ссылка для подключения:")
         lines.append(f"```\n{full_sub_url}\n```")
@@ -98,8 +98,8 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
                 telegram_id=telegram_id,
             )
             user.remnawave_username = rw_username
-            user.remnawave_uuid = rw_uuid
-            user.short_uuid = short_uuid
+            user.remnawave_uuid = str(rw_uuid)
+            user.short_uuid = str(short_uuid)
             user.ip_limit = 1
             await session.flush()
             logger.info("Auto-created Remnawave user for user %d", user.id)
@@ -112,7 +112,7 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
 
         if user.short_uuid:
             full_sub_url = build_subscription_url(user.short_uuid)
-            hiddify_url = f"hiddify://import/{full_sub_url}"
+            hiddify_url = full_sub_url
 
             welcome_text = (
                 f"👋 Привет, {first_name}!\n\n"

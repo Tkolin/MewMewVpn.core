@@ -44,22 +44,18 @@ class TestStartHandler:
 
     @pytest.mark.asyncio
     async def test_new_user_created_with_balance_50(self, session: AsyncSession):
-        """New user /start → User created with balance=50₽, Marzban create_user called."""
+        """New user /start → User created with balance=50₽, Remnawave create_vpn_user called."""
         msg = _make_mock_message(telegram_id=999999, text="/start")
 
         with (
-            patch("bot.handlers.start.get_default_client") as mock_marzban,
+            patch(
+                "bot.handlers.start.create_vpn_user",
+                new_callable=AsyncMock,
+                return_value=("test-uuid", "test-short-uuid", "https://sub.example.com/test-short-uuid"),
+            ) as mock_create,
             patch("bot.handlers.start.generate_qr_bytes", return_value=b"fake_qr"),
+            patch("bot.handlers.start.build_subscription_url", return_value="https://sub.example.com/test-short-uuid"),
         ):
-            mock_client = AsyncMock()
-            mock_client.create_user = AsyncMock(
-                return_value={
-                    "links": ["vless://test_link"],
-                    "subscription_url": "/sub/test_user",
-                }
-            )
-            mock_marzban.return_value = mock_client
-
             from bot.handlers.start import cmd_start
 
             await cmd_start(msg, session)
@@ -70,10 +66,10 @@ class TestStartHandler:
         assert user is not None
         assert user.balance == Decimal("50")
         assert user.ip_limit == 1
-        assert user.marzban_username is not None
+        assert user.remnawave_uuid is not None
 
-        # Marzban was called
-        mock_client.create_user.assert_called_once()
+        # Remnawave was called
+        mock_create.assert_called_once()
 
 
 class TestConnectionHandler:
@@ -88,7 +84,8 @@ class TestConnectionHandler:
             first_name="Poor",
             balance=Decimal("3"),
             ip_limit=1,
-            marzban_username="u2",
+            remnawave_username="u2",
+            remnawave_uuid="550e8400-e29b-41d4-a716-446655440001",
         )
         session.add(user)
         await session.flush()

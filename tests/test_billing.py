@@ -23,7 +23,7 @@ class TestDailyBilling:
         """User with balance=100, ip_limit=2, price=5 → balance=90, BillingLog(status=charged, amount=10)."""
         with (
             patch("shared.services.billing.settings") as mock_settings,
-            patch("shared.services.billing.get_default_client"),
+            patch("shared.services.billing.disable_user", new_callable=AsyncMock),
             patch("shared.services.billing.notify_low_balance", new_callable=AsyncMock),
             patch("shared.services.billing.notify_last_day", new_callable=AsyncMock),
             patch("shared.services.billing.notify_vpn_disabled", new_callable=AsyncMock),
@@ -69,12 +69,10 @@ class TestPaymentProcessing:
         await session.flush()
 
         with (
-            patch("shared.services.billing.get_default_client") as mock_marzban,
+            patch("shared.services.billing.enable_user", new_callable=AsyncMock),
+            patch("shared.services.billing.update_device_limit", new_callable=AsyncMock),
             patch("shared.services.billing.notify_vpn_restored", new_callable=AsyncMock),
         ):
-            mock_client = AsyncMock()
-            mock_marzban.return_value = mock_client
-
             from shared.services.billing import process_successful_payment
 
             await process_successful_payment(session, mock_bot, sample_user.id, Decimal("100"), payment.id)

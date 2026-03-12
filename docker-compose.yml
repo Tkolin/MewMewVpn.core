@@ -35,6 +35,7 @@ services:
       - ./data:/app/data
     networks:
       - vpnbot
+      - remnawave-network
 
   api:
     build: .
@@ -51,6 +52,7 @@ services:
         condition: service_healthy
     networks:
       - vpnbot
+      - remnawave-network
 
   frontend:
     build: ./frontend
@@ -67,3 +69,5 @@ volumes:
 networks:
   vpnbot:
     driver: bridge
+  remnawave-network:
+    external: true

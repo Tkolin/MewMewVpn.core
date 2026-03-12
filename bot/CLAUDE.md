@@ -61,7 +61,7 @@ utils/                     → QR code generation
 config.py                  → Pydantic Settings (.env)
 models/                    → SQLAlchemy ORM (User, Device, Location, Payment, BillingLog, ReferralReward)
 services/
-  ├── marzban.py           → Marzban VPN panel API client (httpx)
+  ├── remnawave.py         → Remnawave VPN panel SDK client
   ├── billing.py           → Daily per-device billing logic
   ├── notifications.py     → Low balance / VPN status alerts
   └── payment_*.py         → Payment provider integrations
@@ -91,4 +91,4 @@ Migrations managed by Alembic (`migrations/`). Auto-run on Docker startup.
 
 ## Environment
 
-All config via `.env` file. Key groups: Telegram bot token, database URL, Marzban VPN credentials, payment provider keys, billing parameters, referral percent. See `.env.example`.
+All config via `.env` file. Key groups: Telegram bot token, database URL, Remnawave API URL/token, payment provider keys, billing parameters, referral percent. See `.env.example`.

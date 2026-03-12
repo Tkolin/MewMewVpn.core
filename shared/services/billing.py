@@ -10,13 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shared.config import settings
 from shared.models.billing_log import BillingLog
 from shared.models.user import User
-from shared.services.marzban import get_default_client
 from shared.services.notifications import (
     notify_last_day,
     notify_low_balance,
     notify_vpn_disabled,
     notify_vpn_restored,
 )
+from shared.services.remnawave import disable_user, enable_user, update_device_limit
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +97,7 @@ async def _bill_user(
             except Exception:
                 logger.warning("Failed to send last day notification to %d", user.telegram_id)
     else:
-        # Insufficient balance — disable VPN in Marzban
+        # Insufficient balance — disable VPN in Remnawave
         billing_log = BillingLog(
             user_id=user_id,
             amount=charge,
@@ -109,12 +109,11 @@ async def _bill_user(
         )
         session.add(billing_log)
 
-        if user.marzban_username:
+        if user.remnawave_uuid:
             try:
-                client = get_default_client()
-                await client.set_ip_limit(user.marzban_username, 0)
+                await disable_user(user.remnawave_uuid)
             except Exception:
-                logger.exception("Failed to set ip_limit=0 in Marzban for user %d", user.id)
+                logger.exception("Failed to disable VPN in Remnawave for user %d", user.id)
 
         await session.flush()
 
@@ -133,12 +132,12 @@ async def restore_after_payment(session: AsyncSession, bot: object, user_id: int
     result = await session.execute(stmt)
     user = result.scalar_one()
 
-    if user.ip_limit > 0 and user.marzban_username:
+    if user.ip_limit > 0 and user.remnawave_uuid:
         try:
-            client = get_default_client()
-            await client.set_ip_limit(user.marzban_username, user.ip_limit)
+            await enable_user(user.remnawave_uuid)
+            await update_device_limit(user.remnawave_uuid, user.ip_limit)
         except Exception:
-            logger.exception("Failed to restore ip_limit for user %d", user.id)
+            logger.exception("Failed to restore VPN for user %d", user.id)
             return
 
         try:

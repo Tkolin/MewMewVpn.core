@@ -14,10 +14,10 @@ class Settings(BaseSettings):
     # Database
     database_url: str
 
-    # Marzban defaults
-    marzban_default_url: str = "http://77.110.103.87:18443"
-    marzban_default_username: str = "admin"
-    marzban_default_password: str = "fIhKZLRuMfQa"
+    # Remnawave
+    remnawave_api_url: str = "http://remnawave:3000"
+    remnawave_api_token: str = ""
+    remnawave_sub_domain: str = "sub.mewmewvpn.online"
 
     # Payments
     stars_to_rub_rate: float = 1.5

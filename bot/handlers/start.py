@@ -13,14 +13,10 @@ from bot.keyboards.inline import MenuCB, main_menu_kb, onboarding_kb
 from bot.utils.qr import generate_qr_bytes
 from shared.config import settings
 from shared.models.user import User
-from shared.services.marzban import get_default_client
+from shared.services.remnawave import build_subscription_url, create_vpn_user
 
 router = Router()
 logger = logging.getLogger(__name__)
-
-
-def _build_full_sub_url(subscription_url: str) -> str:
-    return settings.marzban_default_url.rstrip("/") + subscription_url
 
 
 def _build_main_menu_text(user: User, *, greeting_name: str | None = None) -> tuple[str, str | None]:
@@ -43,13 +39,13 @@ def _build_main_menu_text(user: User, *, greeting_name: str | None = None) -> tu
         lines.append("📱 VPN не активен")
 
     hiddify_url: str | None = None
-    if user.subscription_url and user.ip_limit > 0:
-        full_sub_url = _build_full_sub_url(user.subscription_url)
+    if user.short_uuid and user.ip_limit > 0:
+        full_sub_url = build_subscription_url(user.short_uuid)
         hiddify_url = f"hiddify://import/{full_sub_url}"
         lines.append("")
         lines.append("🔗 Ссылка для подключения:")
         lines.append(f"```\n{full_sub_url}\n```")
-    elif not user.marzban_username:
+    elif not user.remnawave_uuid:
         lines.append("\n🌍 Подключение отсутствует. Напишите /start чтобы создать.")
 
     return "\n".join(lines), hiddify_url
@@ -93,27 +89,29 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
         await session.flush()
         logger.info("New user registered: telegram_id=%d, referrer_id=%s, balance=50₽", telegram_id, referrer_id)
 
-        # Auto-create Marzban user with ip_limit=1
-        marzban_username = f"u{user.id}"
-        client = get_default_client()
+        # Auto-create Remnawave user with 1 device
+        rw_username = f"u{user.id}"
         try:
-            marzban_user = await client.create_user(marzban_username, ip_limit=1)
-            links = marzban_user.get("links", [])
-            user.marzban_username = marzban_username
-            user.vless_link = links[0] if links else None
-            user.subscription_url = marzban_user.get("subscription_url")
+            rw_uuid, short_uuid, _sub_url = await create_vpn_user(
+                rw_username,
+                hwid_device_limit=1,
+                telegram_id=telegram_id,
+            )
+            user.remnawave_username = rw_username
+            user.remnawave_uuid = rw_uuid
+            user.short_uuid = short_uuid
             user.ip_limit = 1
             await session.flush()
-            logger.info("Auto-created Marzban user for user %d", user.id)
+            logger.info("Auto-created Remnawave user for user %d", user.id)
         except Exception:
-            logger.exception("Failed to auto-create Marzban user for user %d", user.id)
+            logger.exception("Failed to auto-create Remnawave user for user %d", user.id)
 
     # Onboarding for new users: show welcome message with QR + Hiddify link
     if is_new_user:
         first_name = message.from_user.first_name  # type: ignore[union-attr]
 
-        if user.subscription_url:
-            full_sub_url = _build_full_sub_url(user.subscription_url)
+        if user.short_uuid:
+            full_sub_url = build_subscription_url(user.short_uuid)
             hiddify_url = f"hiddify://import/{full_sub_url}"
 
             welcome_text = (

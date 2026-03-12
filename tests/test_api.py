@@ -65,19 +65,16 @@ class TestAddIp:
 
     @pytest.mark.asyncio
     async def test_add_ip_success(self, session: AsyncSession, sample_user: User):
-        """Sufficient balance → ip_limit increases, Marzban called."""
+        """Sufficient balance → ip_limit increases, Remnawave called."""
         app = _create_test_app(override_user=sample_user, override_session=session)
 
-        with patch("api.routers.user.get_default_client") as mock_marzban:
-            mock_client = AsyncMock()
-            mock_marzban.return_value = mock_client
-
+        with patch("api.routers.user.update_device_limit", new_callable=AsyncMock) as mock_update:
             with TestClient(app) as client:
                 resp = client.post("/api/user/add-ip")
 
             assert resp.status_code == 200
             assert resp.json()["ip_limit"] == 3
-            mock_client.set_ip_limit.assert_called_once_with("u1", 3)
+            mock_update.assert_called_once_with("550e8400-e29b-41d4-a716-446655440000", 3)
 
 
 class TestRemoveIp:
@@ -88,16 +85,13 @@ class TestRemoveIp:
         """ip_limit=2 → ip_limit=1 after remove."""
         app = _create_test_app(override_user=sample_user, override_session=session)
 
-        with patch("api.routers.user.get_default_client") as mock_marzban:
-            mock_client = AsyncMock()
-            mock_marzban.return_value = mock_client
-
+        with patch("api.routers.user.update_device_limit", new_callable=AsyncMock) as mock_update:
             with TestClient(app) as client:
                 resp = client.post("/api/user/remove-ip")
 
             assert resp.status_code == 200
             assert resp.json()["ip_limit"] == 1
-            mock_client.set_ip_limit.assert_called_once_with("u1", 1)
+            mock_update.assert_called_once_with("550e8400-e29b-41d4-a716-446655440000", 1)
 
     @pytest.mark.asyncio
     async def test_remove_last_ip_fails(self, session: AsyncSession, sample_user: User):

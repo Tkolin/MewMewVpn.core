@@ -14,7 +14,6 @@ from bot.middlewares.db import DbSessionMiddleware
 from bot.scheduler.jobs import daily_billing_job
 from shared.config import settings
 from shared.models.base import async_session_factory, engine
-from shared.services.marzban import close_all_clients
 
 logging.basicConfig(
     level=logging.INFO,
@@ -56,7 +55,6 @@ async def main() -> None:
         await dp.start_polling(bot)
     finally:
         scheduler.shutdown()
-        await close_all_clients()
         await engine.dispose()
         await bot.session.close()
         logger.info("Bot stopped")

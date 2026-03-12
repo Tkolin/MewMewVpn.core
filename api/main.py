@@ -15,7 +15,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.routers import payments, referral, user, webhooks
 from shared.config import settings
 from shared.models.base import engine
-from shared.services.marzban import close_all_clients
 
 logging.basicConfig(
     level=logging.INFO,
@@ -48,7 +47,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     yield
 
     # Shutdown
-    await close_all_clients()
     await engine.dispose()
     await bot.session.close()
     logger.info("API stopped")

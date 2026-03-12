@@ -45,7 +45,7 @@ Common code used by both `bot/` and `api/`:
 
 - **config.py** — Pydantic Settings loading from `.env`.
 - **models/** — SQLAlchemy ORM: User, Device, Location, Payment, BillingLog, ReferralReward. User→Devices (one-to-many, cascade delete), User→Payments, Device→Location (many-to-one), User self-referencing FK for referrals.
-- **services/** — Business logic: Marzban VPN panel API client (httpx), daily billing, notifications, payment provider integrations (Stars/Yoomoney/Heleket).
+- **services/** — Business logic: Remnawave VPN panel SDK client (`remnawave` PyPI package), daily billing, notifications, payment provider integrations (Stars/Yoomoney/Heleket).
 
 ### Bot — `bot/`
 
@@ -81,7 +81,7 @@ Key patterns:
 
 ## Environment
 
-All config via `.env` (see `.env.example`). Key groups: Telegram bot token, database URL, Marzban VPN credentials, payment provider keys, billing parameters, referral percent. Docker Compose overrides `DATABASE_URL` to point to the `db` service.
+All config via `.env` (see `.env.example`). Key groups: Telegram bot token, database URL, Remnawave API URL/token, payment provider keys, billing parameters, referral percent. Docker Compose overrides `DATABASE_URL` to point to the `db` service. Remnawave panel is deployed separately in `/opt/remnawave/` and connected via external Docker network `remnawave-network`.
 
 ## Sub-project Documentation
 

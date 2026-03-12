@@ -17,7 +17,6 @@ class UserResponse(BaseModel):
 
 
 class UserConnectionResponse(BaseModel):
-    vless_link: str
     subscription_url: str
 
 

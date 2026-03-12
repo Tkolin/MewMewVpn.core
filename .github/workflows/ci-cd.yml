@@ -56,3 +56,4 @@ jobs:
             docker compose build
             docker compose up -d
             docker compose logs --tail=20
+            docker exec vpn-bot curl -sf http://remnawave:3000/api/health || echo "Remnawave недоступен"

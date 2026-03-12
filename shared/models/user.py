@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, func
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, Numeric, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shared.models.base import Base
@@ -27,10 +27,10 @@ class User(Base):
     referrer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     referral_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=Decimal("10"))
 
-    # VPN connection fields (previously on Device)
-    marzban_username: Mapped[str | None] = mapped_column(String(255))
-    subscription_url: Mapped[str | None] = mapped_column(Text)
-    vless_link: Mapped[str | None] = mapped_column(Text)
+    # VPN connection fields (Remnawave)
+    remnawave_username: Mapped[str | None] = mapped_column(String(255))
+    remnawave_uuid: Mapped[str | None] = mapped_column(String(255))
+    short_uuid: Mapped[str | None] = mapped_column(String(255))
     ip_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

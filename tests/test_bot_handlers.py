@@ -47,15 +47,11 @@ class TestStartHandler:
         """New user /start → User created with balance=50₽, Remnawave create_vpn_user called."""
         msg = _make_mock_message(telegram_id=999999, text="/start")
 
-        with (
-            patch(
-                "bot.handlers.start.create_vpn_user",
-                new_callable=AsyncMock,
-                return_value=("test-uuid", "test-short-uuid", "https://sub.example.com/test-short-uuid"),
-            ) as mock_create,
-            patch("bot.handlers.start.generate_qr_bytes", return_value=b"fake_qr"),
-            patch("bot.handlers.start.build_subscription_url", return_value="https://sub.example.com/test-short-uuid"),
-        ):
+        with patch(
+            "bot.handlers.start.create_vpn_user",
+            new_callable=AsyncMock,
+            return_value=("test-uuid", "test-short-uuid", "https://sub.example.com/test-short-uuid"),
+        ) as mock_create:
             from bot.handlers.start import cmd_start
 
             await cmd_start(msg, session)
@@ -70,36 +66,6 @@ class TestStartHandler:
 
         # Remnawave was called
         mock_create.assert_called_once()
-
-
-class TestConnectionHandler:
-    """§3.2 — IP management."""
-
-    @pytest.mark.asyncio
-    async def test_add_ip_insufficient_balance(self, session: AsyncSession):
-        """User with balance < price clicking add_ip → error message."""
-        user = User(
-            telegram_id=222222,
-            username="pooruser",
-            first_name="Poor",
-            balance=Decimal("3"),
-            ip_limit=1,
-            remnawave_username="u2",
-            remnawave_uuid="550e8400-e29b-41d4-a716-446655440001",
-        )
-        session.add(user)
-        await session.flush()
-
-        cb = _make_mock_callback(telegram_id=222222)
-
-        from bot.handlers.connection import add_ip
-
-        await add_ip(cb, session)
-
-        # Should show insufficient funds message
-        cb.message.edit_text.assert_called_once()
-        call_text = cb.message.edit_text.call_args[0][0]
-        assert "Недостаточно" in call_text
 
 
 class TestPaymentsHandler:

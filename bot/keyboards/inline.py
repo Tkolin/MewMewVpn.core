@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from aiogram.filters.callback_data import CallbackData
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 # ── Callback Data Factories ──
 
@@ -32,105 +32,15 @@ class BroadcastCB(CallbackData, prefix="broadcast"):
 # ── Keyboards ──
 
 
-def main_menu_kb(
-    hiddify_url: str | None = None,
-) -> InlineKeyboardMarkup:
+def main_menu_kb(webapp_url: str) -> InlineKeyboardMarkup:
     buttons: list[list[InlineKeyboardButton]] = []
-    if hiddify_url:
-        buttons.append([InlineKeyboardButton(text="📲 Ссылка подключения", url=hiddify_url)])
+    if webapp_url:
+        buttons.append([InlineKeyboardButton(text="🔑 Личный кабинет", web_app=WebAppInfo(url=webapp_url))])
+    buttons.append([InlineKeyboardButton(text="❓ Возникли проблемы?", callback_data=MenuCB(action="faq").pack())])
     buttons.append(
-        [InlineKeyboardButton(text="💰 Пополнить", callback_data=BalanceCB(action="topup").pack())],
+        [InlineKeyboardButton(text="🤝 Реферальная система", callback_data=MenuCB(action="referral").pack())]
     )
     return InlineKeyboardMarkup(inline_keyboard=buttons)
-
-
-def balance_menu_kb() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(text="Пополнить", callback_data=BalanceCB(action="topup").pack()),
-                InlineKeyboardButton(text="История", callback_data=BalanceCB(action="history").pack()),
-            ],
-            [back_button()],
-        ]
-    )
-
-
-def topup_amounts_kb() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(text="100₽", callback_data=BalanceCB(action="amount", amount=100).pack()),
-                InlineKeyboardButton(text="300₽", callback_data=BalanceCB(action="amount", amount=300).pack()),
-                InlineKeyboardButton(text="500₽", callback_data=BalanceCB(action="amount", amount=500).pack()),
-            ],
-            [
-                InlineKeyboardButton(text="Своя сумма", callback_data=BalanceCB(action="custom").pack()),
-            ],
-            [back_button()],
-        ]
-    )
-
-
-def payment_method_kb(amount: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text="⭐ Stars",
-                    callback_data=PaymentMethodCB(method="stars", amount=amount).pack(),
-                ),
-            ],
-            [
-                InlineKeyboardButton(
-                    text="💳 YooMoney",
-                    callback_data=PaymentMethodCB(method="yoomoney", amount=amount).pack(),
-                ),
-            ],
-            [
-                InlineKeyboardButton(
-                    text="🪙 Крипта",
-                    callback_data=PaymentMethodCB(method="heleket", amount=amount).pack(),
-                ),
-            ],
-            [back_button()],
-        ]
-    )
-
-
-def ip_limit_kb() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text="➕ Добавить IP",
-                    callback_data=MenuCB(action="add_ip").pack(),
-                ),
-                InlineKeyboardButton(
-                    text="➖ Убрать IP",
-                    callback_data=MenuCB(action="remove_ip").pack(),
-                ),
-            ],
-            [back_button()],
-        ]
-    )
-
-
-def cabinet_kb() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(text="🤝 Рефералы", callback_data=MenuCB(action="referral").pack()),
-            ],
-            [
-                InlineKeyboardButton(
-                    text="📊 История списаний",
-                    callback_data=BalanceCB(action="billing_history").pack(),
-                ),
-            ],
-            [back_button()],
-        ]
-    )
 
 
 def admin_menu_kb() -> InlineKeyboardMarkup:
@@ -173,7 +83,7 @@ def admin_user_kb(user_id: int) -> InlineKeyboardMarkup:
                     callback_data=AdminCB(action="set_ref_pct", target_id=user_id).pack(),
                 ),
             ],
-            [back_button("admin")],
+            [InlineKeyboardButton(text="◀️ Назад", callback_data=AdminCB(action="admin").pack())],
         ]
     )
 
@@ -196,7 +106,7 @@ def broadcast_audience_kb() -> InlineKeyboardMarkup:
                     callback_data=BroadcastCB(audience="inactive").pack(),
                 ),
             ],
-            [back_button("admin")],
+            [InlineKeyboardButton(text="◀️ Назад", callback_data=AdminCB(action="admin").pack())],
         ]
     )
 
@@ -204,15 +114,6 @@ def broadcast_audience_kb() -> InlineKeyboardMarkup:
 def topup_button() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[[InlineKeyboardButton(text="💰 Пополнить", callback_data=BalanceCB(action="topup").pack())]]
-    )
-
-
-def onboarding_kb(hiddify_url: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="📲 Ссылка подключения", url=hiddify_url)],
-            [InlineKeyboardButton(text="Далее ▶️", callback_data=MenuCB(action="main").pack())],
-        ]
     )
 
 

@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.keyboards.inline import PaymentMethodCB, main_menu_kb
+from shared.config import settings
 from shared.models.payment import Payment
 from shared.models.user import User
 from shared.services.billing import process_successful_payment
@@ -155,5 +156,5 @@ async def process_successful_stars_payment(message: Message, session: AsyncSessi
 
     await message.answer(
         f"💰 Баланс пополнен на {rub_amount}₽ ({stars_amount} ⭐).\nТекущий баланс: {user.balance + rub_amount}₽",
-        reply_markup=main_menu_kb(),
+        reply_markup=main_menu_kb(settings.webapp_url),
     )

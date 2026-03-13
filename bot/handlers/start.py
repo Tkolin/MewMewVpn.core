@@ -5,50 +5,30 @@ from decimal import Decimal
 
 from aiogram import F, Router
 from aiogram.filters import CommandStart
-from aiogram.types import BufferedInputFile, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.keyboards.inline import MenuCB, main_menu_kb, onboarding_kb
-from bot.utils.qr import generate_qr_bytes
+from bot.keyboards.inline import MenuCB, main_menu_kb
 from shared.config import settings
 from shared.models.user import User
-from shared.services.remnawave import build_subscription_url, create_vpn_user
+from shared.services.remnawave import create_vpn_user
 
 router = Router()
 logger = logging.getLogger(__name__)
 
-
-def _build_main_menu_text(user: User, *, greeting_name: str | None = None) -> tuple[str, str | None]:
-    """Build main menu text with user info.
-
-    Returns:
-        Tuple of (text, hiddify_url_or_none).
-    """
-    daily_charge = user.ip_limit * settings.device_price_per_day
-    days_left = int(user.balance / daily_charge) if daily_charge > 0 else 0
-
-    lines = [f"👋 Привет, {greeting_name}!\n"] if greeting_name else ["📋 Главное меню\n"]
-
-    lines.append(f"💰 Баланс: {user.balance}₽")
-    if user.ip_limit > 0:
-        lines.append(f"📱 Одновременных IP: {user.ip_limit}")
-        lines.append(f"💸 Расход: {daily_charge}₽/день")
-        lines.append(f"📅 Хватит на: {days_left} дней")
-    else:
-        lines.append("📱 VPN не активен")
-
-    hiddify_url: str | None = None
-    if user.short_uuid and user.ip_limit > 0:
-        full_sub_url = build_subscription_url(user.short_uuid)
-        hiddify_url = full_sub_url
-        lines.append("")
-        lines.append("🔗 Ссылка для подключения:")
-        lines.append(f"```\n{full_sub_url}\n```")
-    elif not user.remnawave_uuid:
-        lines.append("\n🌍 Подключение отсутствует. Напишите /start чтобы создать.")
-
-    return "\n".join(lines), hiddify_url
+FAQ_TEXT = (
+    "❓ <b>Часто задаваемые вопросы</b>\n\n"
+    "📌 <b>Как подключиться?</b>\n"
+    "Откройте «Личный кабинет» → следуйте инструкции по установке.\n\n"
+    "📌 <b>VPN не работает / медленный</b>\n"
+    "Попробуйте сменить локацию в личном кабинете. "
+    "Если не помогло — напишите в поддержку.\n\n"
+    "📌 <b>Как пополнить баланс?</b>\n"
+    "Откройте «Личный кабинет» → раздел пополнения.\n\n"
+    "📌 <b>Поддержка</b>\n"
+    "Напишите нам: @hitvpn_support"
+)
 
 
 @router.message(CommandStart())
@@ -60,9 +40,7 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
     result = await session.execute(stmt)
     user = result.scalar_one_or_none()
 
-    is_new_user = False
     if user is None:
-        is_new_user = True
         # Parse referral deep link
         referrer_id: int | None = None
         args = message.text.split() if message.text else []  # type: ignore[union-attr]
@@ -106,76 +84,51 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
         except Exception:
             logger.exception("Failed to auto-create Remnawave user for user %d", user.id)
 
-    # Onboarding for new users: show welcome message with QR + Hiddify link
-    if is_new_user:
-        first_name = message.from_user.first_name  # type: ignore[union-attr]
-
-        if user.short_uuid:
-            full_sub_url = build_subscription_url(user.short_uuid)
-            hiddify_url = full_sub_url
-
-            welcome_text = (
-                f"👋 Привет, {first_name}!\n\n"
-                f"Мы начислили вам тестовые 50₽ на баланс.\n\n"
-                f"Ваше подключение уже готово!\n"
-                f"Нажмите кнопку ниже чтобы открыть в Hiddify, "
-                f"или отсканируйте QR-код:"
-            )
-
-            qr_bytes = generate_qr_bytes(full_sub_url)
-            qr_photo = BufferedInputFile(qr_bytes, filename="qr.png")
-            await message.answer_photo(
-                photo=qr_photo,
-                caption=welcome_text,
-                reply_markup=onboarding_kb(hiddify_url),
-            )
-            return
-
-        # Fallback if connection wasn't created
-        welcome_text = (
-            f"👋 Привет, {first_name}!\n\n"
-            f"Мы начислили вам тестовые 50₽ на баланс.\n"
-            f"Нажмите «Далее» чтобы перейти в главное меню."
-        )
-        await message.answer(
-            welcome_text,
-            reply_markup=InlineKeyboardMarkup(
-                inline_keyboard=[[InlineKeyboardButton(text="Далее ▶️", callback_data=MenuCB(action="main").pack())]]
-            ),
-        )
-        return
-
-    text, hiddify_url = _build_main_menu_text(
-        user,
-        greeting_name=message.from_user.first_name,  # type: ignore[union-attr]
-    )
-    await message.answer(text, reply_markup=main_menu_kb(hiddify_url), parse_mode="Markdown")
+    first_name = message.from_user.first_name  # type: ignore[union-attr]
+    text = f"👋 Привет, {first_name}!\n\nДобро пожаловать в hitvpn."
+    await message.answer(text, reply_markup=main_menu_kb(settings.webapp_url))
 
 
 @router.callback_query(MenuCB.filter(F.action == "main"))
-async def back_to_main(callback: CallbackQuery, session: AsyncSession) -> None:
-    telegram_id = callback.from_user.id
-    stmt = select(User).where(User.telegram_id == telegram_id)
-    result = await session.execute(stmt)
-    user = result.scalar_one_or_none()
-
-    if not user:
-        await callback.answer("Пользователь не найден", show_alert=True)
-        return
-
-    text, hiddify_url = _build_main_menu_text(user)
-    # If the previous message was a photo (e.g. onboarding QR), we can't edit_text — send new message
+async def back_to_main(callback: CallbackQuery) -> None:
+    text = "📋 Главное меню"
     if callback.message and callback.message.photo:  # type: ignore[union-attr]
         await callback.message.delete()  # type: ignore[union-attr]
-        await callback.message.answer(  # type: ignore[union-attr]
-            text,
-            reply_markup=main_menu_kb(hiddify_url),
-            parse_mode="Markdown",
-        )
+        await callback.message.answer(text, reply_markup=main_menu_kb(settings.webapp_url))  # type: ignore[union-attr]
     else:
-        await callback.message.edit_text(  # type: ignore[union-attr]
-            text,
-            reply_markup=main_menu_kb(hiddify_url),
-            parse_mode="Markdown",
-        )
+        await callback.message.edit_text(text, reply_markup=main_menu_kb(settings.webapp_url))  # type: ignore[union-attr]
+    await callback.answer()
+
+
+@router.callback_query(MenuCB.filter(F.action == "faq"))
+async def show_faq(callback: CallbackQuery) -> None:
+    await callback.message.edit_text(  # type: ignore[union-attr]
+        FAQ_TEXT,
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text="◀️ Назад", callback_data=MenuCB(action="main").pack())]]
+        ),
+        parse_mode="HTML",
+    )
+    await callback.answer()
+
+
+@router.callback_query(MenuCB.filter(F.action == "referral"))
+async def show_referral(callback: CallbackQuery) -> None:
+    telegram_id = callback.from_user.id
+    bot_info = await callback.bot.me()  # type: ignore[union-attr]
+    bot_username = bot_info.username
+
+    text = (
+        f"🤜🤛 Отправьте другу ссылку:\n\n"
+        f"https://t.me/{bot_username}?start=ref_{telegram_id}\n\n"
+        f"Когда ваш друг создаст аккаунт hitvpn, "
+        f"вы получите 50₽ на баланс в сервисе hitvpn!"
+    )
+
+    await callback.message.edit_text(  # type: ignore[union-attr]
+        text,
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text="◀️ Назад", callback_data=MenuCB(action="main").pack())]]
+        ),
+    )
     await callback.answer()

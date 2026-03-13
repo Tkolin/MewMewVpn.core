@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     # Referral
     referral_percent: int = 10
 
+    # Frontend
+    webapp_url: str = ""
+
     # Notifications
     low_balance_threshold: int = 20
 

@@ -75,7 +75,7 @@ async def _process_pending_removals(session: AsyncSession) -> None:
     users = db_result.scalars().all()
 
     for user in users:
-        new_limit = max(0, user.ip_limit - user.pending_ip_removal)
+        new_limit = max(1, user.ip_limit - user.pending_ip_removal)
         logger.info(
             "Processing pending removal for user %d: ip_limit %d -> %d (pending: %d)",
             user.id,

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
@@ -21,30 +22,47 @@ from shared.services.remnawave import disable_user, enable_user, update_device_l
 logger = logging.getLogger(__name__)
 
 
-async def run_daily_billing(session: AsyncSession, bot: object) -> None:
+@dataclass
+class BillingResult:
+    charged: int = 0
+    insufficient: int = 0
+    errors: int = 0
+    total_amount: Decimal = field(default_factory=lambda: Decimal("0"))
+
+
+async def run_daily_billing(session: AsyncSession, bot: object) -> BillingResult:
     from aiogram import Bot
 
     assert isinstance(bot, Bot)
 
+    result = BillingResult()
+
     if settings.billing_paused:
         logger.info("Billing paused, skipped")
-        return
+        return result
 
     today = date.today()
     price = Decimal(str(settings.device_price_per_day))
 
     # Find users with active VPN (ip_limit > 0)
     stmt = select(User.id).where(User.ip_limit > 0)
-    result = await session.execute(stmt)
-    user_ids = [row[0] for row in result.all()]
+    db_result = await session.execute(stmt)
+    user_ids = [row[0] for row in db_result.all()]
 
     for user_id in user_ids:
         try:
-            await _bill_user(session, bot, user_id, today, price)
+            status, amount = await _bill_user(session, bot, user_id, today, price)
+            if status == "charged":
+                result.charged += 1
+                result.total_amount += amount
+            elif status == "insufficient":
+                result.insufficient += 1
         except Exception:
             logger.exception("Billing failed for user_id=%d", user_id)
+            result.errors += 1
 
     await session.commit()
+    return result
 
 
 async def _bill_user(
@@ -53,7 +71,7 @@ async def _bill_user(
     user_id: int,
     today: date,
     price: Decimal,
-) -> None:
+) -> tuple[str | None, Decimal]:
     from aiogram import Bot
 
     assert isinstance(bot, Bot)
@@ -64,7 +82,7 @@ async def _bill_user(
     user = result.scalar_one()
 
     if user.ip_limit <= 0:
-        return
+        return None, Decimal("0")
 
     charge = Decimal(str(user.ip_limit)) * price
     balance_before = user.balance
@@ -96,6 +114,7 @@ async def _bill_user(
                 await notify_last_day(bot, user.telegram_id, user.balance)
             except Exception:
                 logger.warning("Failed to send last day notification to %d", user.telegram_id)
+        return "charged", charge
     else:
         # Insufficient balance — disable VPN in Remnawave
         billing_log = BillingLog(
@@ -121,6 +140,7 @@ async def _bill_user(
             await notify_vpn_disabled(bot, user.telegram_id)
         except Exception:
             logger.warning("Failed to send VPN disabled notification to %d", user.telegram_id)
+        return "insufficient", Decimal("0")
 
 
 async def restore_after_payment(session: AsyncSession, bot: object, user_id: int) -> None:

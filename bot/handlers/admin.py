@@ -331,7 +331,40 @@ async def admin_broadcast_cancel(callback: CallbackQuery, state: FSMContext) -> 
     await callback.answer()
 
 
-# ── Billing Toggle ──
+# ── Billing Toggle & Test ──
+
+
+@router.callback_query(AdminCB.filter(F.action == "test_billing"))
+async def admin_test_billing(callback: CallbackQuery, session: AsyncSession) -> None:
+    if not is_admin(callback.from_user.id):
+        return
+
+    from shared.services.billing import run_daily_billing
+
+    # Temporarily unpause billing for the test run
+    was_paused = settings.billing_paused
+    settings.billing_paused = False
+
+    await callback.message.edit_text("🧪 Запуск тестового списания...")  # type: ignore[union-attr]
+    await callback.answer()
+
+    try:
+        result = await run_daily_billing(session, callback.bot)
+        text = (
+            f"🧪 Тестовое списание завершено:\n\n"
+            f"✅ Списано: {result.charged}\n"
+            f"❌ Недостаточно средств: {result.insufficient}\n"
+            f"⚠️ Ошибок: {result.errors}\n"
+            f"💰 Всего списано: {result.total_amount}₽"
+        )
+    except Exception:
+        logger.exception("Test billing failed")
+        text = "❌ Тестовое списание завершилось с ошибкой."
+        await session.rollback()
+    finally:
+        settings.billing_paused = was_paused
+
+    await callback.message.answer(text, reply_markup=admin_menu_kb())  # type: ignore[union-attr]
 
 
 @router.callback_query(AdminCB.filter(F.action == "toggle_billing"))

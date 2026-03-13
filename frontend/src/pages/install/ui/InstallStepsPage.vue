@@ -12,7 +12,7 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const platform = computed(() => (route.query.platform as Platform) || 'android')
-const vlessLink = computed(() => userStore.connection?.vless_link || '')
+const vlessLink = computed(() => userStore.connection?.subscription_url || '')
 
 const currentStep = ref(0)
 

@@ -33,7 +33,12 @@ class TestDailyBilling:
 
             from shared.services.billing import run_daily_billing
 
-            await run_daily_billing(session, mock_bot)
+            result = await run_daily_billing(session, mock_bot)
+
+            assert result.charged == 1
+            assert result.insufficient == 0
+            assert result.errors == 0
+            assert result.total_amount == Decimal("10")
 
             # Refresh user from DB
             await session.refresh(sample_user)

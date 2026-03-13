@@ -145,6 +145,10 @@ def admin_menu_kb() -> InlineKeyboardMarkup:
                     text="⏸ Пауза списания",
                     callback_data=AdminCB(action="toggle_billing").pack(),
                 ),
+                InlineKeyboardButton(
+                    text="🧪 Тест списания",
+                    callback_data=AdminCB(action="test_billing").pack(),
+                ),
             ],
         ]
     )

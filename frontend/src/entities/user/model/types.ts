@@ -8,6 +8,5 @@ export interface User {
 }
 
 export interface UserConnection {
-  vless_link: string
   subscription_url: string
 }

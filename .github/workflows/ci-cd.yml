@@ -64,7 +64,7 @@ jobs:
           command_timeout: 30m
           script: |
             cd ${{ secrets.DEPLOY_PATCH }}
-            git pull origin main
+            git pull https://${{ secrets.GH_TOKEN }}@github.com/Tkolin/MewMewVpn.git main
             docker compose build
             docker compose up -d
             docker compose logs --tail=20

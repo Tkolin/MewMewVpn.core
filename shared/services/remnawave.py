@@ -29,6 +29,7 @@ async def create_vpn_user(
     *,
     hwid_device_limit: int = 1,
     telegram_id: int | None = None,
+    tg_username: str | None = None,
 ) -> tuple[str, str, str]:
     """Create a VPN user in Remnawave.
 
@@ -40,6 +41,7 @@ async def create_vpn_user(
     sdk = get_sdk()
 
     squad_uuid = settings.default_squad_uuid or None
+    description = f"https://t.me/{tg_username}" if tg_username else None
 
     request = CreateUserRequestDto(
         username=username,
@@ -47,6 +49,7 @@ async def create_vpn_user(
         hwid_device_limit=hwid_device_limit,
         telegram_id=telegram_id,
         external_squad_uuid=squad_uuid,
+        description=description,
     )
     response = await sdk.users.create_user(request)
     return response.uuid, response.short_uuid, response.subscription_url

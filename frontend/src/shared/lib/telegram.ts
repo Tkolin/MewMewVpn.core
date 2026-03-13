@@ -17,7 +17,7 @@ import {
   unmountMainButton,
   onMainButtonClick,
   offMainButtonClick,
-  initDataRaw,
+  retrieveRawInitData,
 } from '@telegram-apps/sdk-vue'
 
 // — Haptics —
@@ -165,7 +165,7 @@ export function hideMainButtonProgress() {
 
 export function getInitData(): string {
   try {
-    return initDataRaw() || ''
+    return retrieveRawInitData() || ''
   } catch {
     return ''
   }

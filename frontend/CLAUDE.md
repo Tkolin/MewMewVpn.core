@@ -29,6 +29,18 @@ The project follows FSD layer conventions under `src/`:
   - `lib/` — Utilities: Telegram SDK wrappers (haptics, buttons, links), formatters (Russian locale/pluralization), clipboard
   - `ui/` — Base components: `AppButton`, `AppCard`, `AppSheet`, `AppBadge`, `AppSkeleton`, `AppIcon`, `AppDivider`
 
+## Telegram SDK
+
+The app uses `@telegram-apps/sdk-vue` (v2) which re-exports `@telegram-apps/sdk` (v3). All Telegram WebApp interactions go through the SDK — no direct `window.Telegram.WebApp` access.
+
+- **Initialization**: `init()` is called in `main.ts` before Vue app creation
+- **Wrapper layer**: `shared/lib/telegram.ts` wraps SDK functions with `.isAvailable()` guards and exports stable helpers (`hapticImpact`, `showBackButton`, `setMainButton`, `openLink`, `switchInlineQuery`, `getInitData`, etc.)
+- **Clipboard**: `shared/lib/clipboard.ts` uses `copyTextToClipboard` from the SDK
+- **Auth**: `shared/api/client.ts` uses `getInitData()` from `telegram.ts` for the `Authorization: tma {initData}` header
+- **Types**: `SwitchInlineQueryChatType` imported from `@telegram-apps/bridge`
+
+When adding new Telegram API interactions, always use SDK functions from `@telegram-apps/sdk-vue`, wrap them in `telegram.ts` with `.isAvailable()` guards, and import the wrapper in components.
+
 ## Key Patterns
 
 - **Path alias**: `@` maps to `src/` (configured in both vite.config.ts and tsconfig.json)

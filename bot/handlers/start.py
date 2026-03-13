@@ -77,6 +77,7 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
                 rw_username,
                 hwid_device_limit=1,
                 telegram_id=telegram_id,
+                tg_username=message.from_user.username,  # type: ignore[union-attr]
             )
             user.remnawave_username = rw_username
             user.remnawave_uuid = str(rw_uuid)

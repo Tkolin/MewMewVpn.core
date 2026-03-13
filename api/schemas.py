@@ -11,6 +11,7 @@ class UserResponse(BaseModel):
     balance: float
     status: str  # "active" | "inactive"
     ip_limit: int
+    pending_ip_removal: int
     daily_cost: float
     days_left: int
     referrals_count: int

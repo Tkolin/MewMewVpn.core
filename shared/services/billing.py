@@ -41,6 +41,9 @@ async def run_daily_billing(session: AsyncSession, bot: object) -> BillingResult
         logger.info("Billing paused, skipped")
         return result
 
+    # Process pending IP removals before billing
+    await _process_pending_removals(session)
+
     today = date.today()
     price = Decimal(str(settings.device_price_per_day))
 
@@ -63,6 +66,35 @@ async def run_daily_billing(session: AsyncSession, bot: object) -> BillingResult
 
     await session.commit()
     return result
+
+
+async def _process_pending_removals(session: AsyncSession) -> None:
+    """Apply all pending IP removals: reduce ip_limit and update Remnawave."""
+    stmt = select(User).where(User.pending_ip_removal > 0)
+    db_result = await session.execute(stmt)
+    users = db_result.scalars().all()
+
+    for user in users:
+        new_limit = max(0, user.ip_limit - user.pending_ip_removal)
+        logger.info(
+            "Processing pending removal for user %d: ip_limit %d -> %d (pending: %d)",
+            user.id,
+            user.ip_limit,
+            new_limit,
+            user.pending_ip_removal,
+        )
+
+        if user.remnawave_uuid and new_limit != user.ip_limit:
+            try:
+                await update_device_limit(user.remnawave_uuid, new_limit)
+            except Exception:
+                logger.exception("Failed to update Remnawave device limit for user %d", user.id)
+                continue
+
+        user.ip_limit = new_limit
+        user.pending_ip_removal = 0
+
+    await session.flush()
 
 
 async def _bill_user(

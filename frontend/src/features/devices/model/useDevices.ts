@@ -41,5 +41,22 @@ export function useDevices() {
     }
   }
 
-  return { loading, error, addIp, removeIp }
+  async function cancelRemoveIp() {
+    loading.value = true
+    error.value = null
+    try {
+      await apiClient.post('user/cancel-remove-ip').json()
+      hapticNotification('success')
+      const userStore = useUserStore()
+      await userStore.refresh()
+    } catch (e) {
+      error.value = 'Не удалось отменить удаление'
+      hapticNotification('error')
+      throw e
+    } finally {
+      loading.value = false
+    }
+  }
+
+  return { loading, error, addIp, removeIp, cancelRemoveIp }
 }

@@ -4,14 +4,14 @@ import { useRouter } from 'vue-router'
 import { useUserStore } from '@/entities/user'
 import { StatusCard } from '@/widgets/status-card'
 import { ActionButtons } from '@/widgets/action-buttons'
-import { DeviceCounter, useDevices } from '@/features/devices'
+import { DeviceSlots, useDevices } from '@/features/devices'
 import { AppCard, AppSheet } from '@/shared/ui'
 import { hapticImpact, hideBackButton } from '@/shared/lib/telegram'
 import { Smartphone, Users, ChevronRight } from 'lucide-vue-next'
 
 const router = useRouter()
 const userStore = useUserStore()
-const { addIp, removeIp, loading: devicesLoading } = useDevices()
+const { addIp, removeIp, cancelRemoveIp, loading: devicesLoading } = useDevices()
 
 const deviceSheetOpen = ref(false)
 
@@ -30,14 +30,6 @@ function goReferral() {
   hapticImpact('light')
   router.push('/referral')
 }
-
-async function handleAddIp() {
-  await addIp()
-}
-
-async function handleRemoveIp() {
-  await removeIp()
-}
 </script>
 
 <template>
@@ -54,7 +46,7 @@ async function handleRemoveIp() {
       <AppCard :clickable="true" padding="md" @click="openDeviceSheet">
         <div class="menu-item">
           <Smartphone :size="20" class="menu-item__icon" />
-          <span class="menu-item__label">Одновременных IP</span>
+          <span class="menu-item__label">Устройства</span>
           <span class="menu-item__value">{{ userStore.user?.ip_limit ?? 0 }}</span>
           <ChevronRight :size="18" class="menu-item__arrow" />
         </div>
@@ -72,18 +64,20 @@ async function handleRemoveIp() {
 
     <AppSheet
       :open="deviceSheetOpen"
-      title="Одновременных IP"
+      title="Управление устройствами"
       @close="deviceSheetOpen = false"
     >
       <div class="device-sheet">
         <p class="device-sheet__hint">
-          Добавьте или уберите одновременные IP-адреса. Каждый IP стоит 5 ₽/день.
+          Нажмите на слот чтобы удалить. Каждый IP стоит 5 &#8381;/день.
         </p>
-        <DeviceCounter
-          :count="userStore.user?.ip_limit ?? 0"
+        <DeviceSlots
+          :ip-limit="userStore.user?.ip_limit ?? 0"
+          :pending-removal="userStore.user?.pending_ip_removal ?? 0"
           :loading="devicesLoading"
-          @add="handleAddIp"
-          @remove="handleRemoveIp"
+          @add="addIp"
+          @remove="removeIp"
+          @cancel-remove="cancelRemoveIp"
         />
       </div>
     </AppSheet>
@@ -143,7 +137,7 @@ async function handleRemoveIp() {
 .device-sheet {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   padding: 8px 0 16px;
 }
 

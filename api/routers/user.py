@@ -1,4 +1,4 @@
-"""User endpoints: GET /user/me, GET /user/connection, POST /user/add-ip, POST /user/remove-ip."""
+"""User endpoints: GET /user/me, GET /user/connection, POST /user/add-ip, POST /user/remove-ip, POST /user/cancel-remove-ip."""
 
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ async def get_me(user: CurrentUser, session: SessionDep) -> UserResponse:
         balance=float(user.balance),
         status=status_str,
         ip_limit=user.ip_limit,
+        pending_ip_removal=user.pending_ip_removal,
         daily_cost=float(daily_cost),
         days_left=days_left,
         referrals_count=referrals_count,
@@ -72,20 +73,22 @@ async def add_ip(user: CurrentUser, session: SessionDep) -> dict:
 
 @router.post("/remove-ip")
 async def remove_ip(user: CurrentUser, session: SessionDep) -> dict:
-    if user.ip_limit <= 1:
+    """Mark one IP slot for pending removal (will be removed at end of day)."""
+    active_slots = user.ip_limit - user.pending_ip_removal
+    if active_slots <= 1:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Минимум 1 устройство")
 
-    if not user.remnawave_uuid:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Подключение не создано")
-
-    new_limit = user.ip_limit - 1
-
-    try:
-        await update_device_limit(user.remnawave_uuid, new_limit)
-    except Exception:
-        logger.exception("Failed to update device limit in Remnawave")
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Ошибка VPN-сервера") from None
-
-    user.ip_limit = new_limit
+    user.pending_ip_removal += 1
     await session.flush()
-    return {"ok": True, "ip_limit": new_limit}
+    return {"ok": True, "ip_limit": user.ip_limit, "pending_ip_removal": user.pending_ip_removal}
+
+
+@router.post("/cancel-remove-ip")
+async def cancel_remove_ip(user: CurrentUser, session: SessionDep) -> dict:
+    """Cancel a pending IP slot removal."""
+    if user.pending_ip_removal <= 0:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Нет отложенных удалений")
+
+    user.pending_ip_removal -= 1
+    await session.flush()
+    return {"ok": True, "ip_limit": user.ip_limit, "pending_ip_removal": user.pending_ip_removal}

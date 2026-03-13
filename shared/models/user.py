@@ -32,6 +32,7 @@ class User(Base):
     remnawave_uuid: Mapped[str | None] = mapped_column(String(255))
     short_uuid: Mapped[str | None] = mapped_column(String(255))
     ip_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    pending_ip_removal: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

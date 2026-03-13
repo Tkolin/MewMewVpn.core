@@ -7,6 +7,7 @@ import {
   onBackButtonClick,
   offBackButtonClick,
   hapticImpact,
+  switchInlineQuery,
 } from '@/shared/lib/telegram'
 import {
   ReferralStatsView,
@@ -27,7 +28,7 @@ function shareLink() {
   if (!stats.value) return
   hapticImpact('medium')
   const text = `Подключайся к VPN по моей ссылке и получи бонус! ${stats.value.referral_link}`
-  window.Telegram?.WebApp?.switchInlineQuery?.(text, ['users', 'groups', 'channels'])
+  switchInlineQuery(text, ['users', 'groups', 'channels'])
 }
 
 onMounted(() => {

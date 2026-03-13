@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+import random
+import string
 from decimal import Decimal
 
 from aiogram import F, Router
@@ -68,7 +70,8 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
         logger.info("New user registered: telegram_id=%d, referrer_id=%s, balance=50₽", telegram_id, referrer_id)
 
         # Auto-create Remnawave user with 1 device
-        rw_username = f"u{user.id:04d}"
+        suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=3))
+        rw_username = f"tg{telegram_id}_{suffix}"
         try:
             rw_uuid, short_uuid, _sub_url = await create_vpn_user(
                 rw_username,

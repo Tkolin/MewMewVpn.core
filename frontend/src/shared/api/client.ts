@@ -1,13 +1,6 @@
 import ky from 'ky'
 import { API_BASE_URL } from '@/shared/config/constants'
-
-function getInitData(): string {
-  try {
-    return window.Telegram?.WebApp?.initData || ''
-  } catch {
-    return ''
-  }
-}
+import { getInitData } from '@/shared/lib/telegram'
 
 export const apiClient = ky.create({
   prefixUrl: API_BASE_URL,

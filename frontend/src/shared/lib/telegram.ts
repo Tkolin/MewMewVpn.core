@@ -1,99 +1,172 @@
+import type { SwitchInlineQueryChatType } from '@telegram-apps/bridge'
+import {
+  hapticFeedbackImpactOccurred,
+  hapticFeedbackNotificationOccurred,
+  hapticFeedbackSelectionChanged,
+  expandViewport,
+  closeMiniApp,
+  openLink as sdkOpenLink,
+  openTelegramLink as sdkOpenTelegramLink,
+  switchInlineQuery as sdkSwitchInlineQuery,
+  showBackButton as sdkShowBackButton,
+  hideBackButton as sdkHideBackButton,
+  onBackButtonClick as sdkOnBackButtonClick,
+  offBackButtonClick as sdkOffBackButtonClick,
+  setMainButtonParams,
+  mountMainButton,
+  unmountMainButton,
+  onMainButtonClick,
+  offMainButtonClick,
+  initDataRaw,
+} from '@telegram-apps/sdk-vue'
+
+// — Haptics —
+
 export function hapticImpact(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft' = 'medium') {
-  window.Telegram?.WebApp?.HapticFeedback?.impactOccurred(style)
+  if (hapticFeedbackImpactOccurred.isAvailable()) {
+    hapticFeedbackImpactOccurred(style)
+  }
 }
 
 export function hapticNotification(type: 'error' | 'success' | 'warning') {
-  window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred(type)
+  if (hapticFeedbackNotificationOccurred.isAvailable()) {
+    hapticFeedbackNotificationOccurred(type)
+  }
 }
 
 export function hapticSelection() {
-  window.Telegram?.WebApp?.HapticFeedback?.selectionChanged()
+  if (hapticFeedbackSelectionChanged.isAvailable()) {
+    hapticFeedbackSelectionChanged()
+  }
 }
 
+// — App lifecycle —
+
 export function expandApp() {
-  window.Telegram?.WebApp?.expand()
+  if (expandViewport.isAvailable()) {
+    expandViewport()
+  }
 }
 
 export function closeApp() {
-  window.Telegram?.WebApp?.close()
+  if (closeMiniApp.isAvailable()) {
+    closeMiniApp()
+  }
 }
 
+// — Links —
+
 export function openLink(url: string) {
-  window.Telegram?.WebApp?.openLink(url)
+  if (sdkOpenLink.isAvailable()) {
+    sdkOpenLink(url)
+  }
 }
 
 export function openTelegramLink(url: string) {
-  window.Telegram?.WebApp?.openTelegramLink(url)
+  if (sdkOpenTelegramLink.isAvailable()) {
+    sdkOpenTelegramLink(url)
+  }
 }
 
+export function switchInlineQuery(query: string, chatTypes?: SwitchInlineQueryChatType[]) {
+  if (sdkSwitchInlineQuery.isAvailable()) {
+    sdkSwitchInlineQuery(query, chatTypes)
+  }
+}
+
+// — Back Button —
+
 export function showBackButton() {
-  window.Telegram?.WebApp?.BackButton?.show()
+  if (sdkShowBackButton.isAvailable()) {
+    sdkShowBackButton()
+  }
 }
 
 export function hideBackButton() {
-  window.Telegram?.WebApp?.BackButton?.hide()
+  if (sdkHideBackButton.isAvailable()) {
+    sdkHideBackButton()
+  }
 }
 
 export function onBackButtonClick(callback: () => void) {
-  window.Telegram?.WebApp?.BackButton?.onClick(callback)
+  if (sdkOnBackButtonClick.isAvailable()) {
+    sdkOnBackButtonClick(callback)
+  }
 }
 
 export function offBackButtonClick(callback: () => void) {
-  window.Telegram?.WebApp?.BackButton?.offClick(callback)
+  if (sdkOffBackButtonClick.isAvailable()) {
+    sdkOffBackButtonClick(callback)
+  }
 }
 
+// — Main Button —
+
+let mainButtonMounted = false
+let mainButtonCallback: (() => void) | null = null
+
 export function setMainButton(text: string, onClick: () => void) {
-  const btn = window.Telegram?.WebApp?.MainButton
-  if (!btn) return
-  btn.setText(text)
-  btn.onClick(onClick)
-  btn.show()
+  if (!setMainButtonParams.isAvailable()) return
+
+  if (!mainButtonMounted) {
+    try {
+      mountMainButton()
+      mainButtonMounted = true
+    } catch {
+      // already mounted
+      mainButtonMounted = true
+    }
+  }
+
+  if (mainButtonCallback) {
+    offMainButtonClick(mainButtonCallback)
+  }
+  mainButtonCallback = onClick
+
+  setMainButtonParams({
+    text,
+    isVisible: true,
+    isEnabled: true,
+  })
+  onMainButtonClick(onClick)
 }
 
 export function hideMainButton() {
-  window.Telegram?.WebApp?.MainButton?.hide()
+  try {
+    if (mainButtonCallback) {
+      offMainButtonClick(mainButtonCallback)
+      mainButtonCallback = null
+    }
+    setMainButtonParams({ isVisible: false })
+    unmountMainButton()
+    mainButtonMounted = false
+  } catch {
+    // not mounted
+  }
 }
 
 export function showMainButtonProgress() {
-  window.Telegram?.WebApp?.MainButton?.showProgress()
+  try {
+    setMainButtonParams({ isLoaderVisible: true })
+  } catch {
+    // not mounted
+  }
 }
 
 export function hideMainButtonProgress() {
-  window.Telegram?.WebApp?.MainButton?.hideProgress()
+  try {
+    setMainButtonParams({ isLoaderVisible: false })
+  } catch {
+    // not mounted
+  }
 }
 
-declare global {
-  interface Window {
-    Telegram?: {
-      WebApp?: {
-        initData: string
-        themeParams: Record<string, string>
-        expand: () => void
-        close: () => void
-        openLink: (url: string) => void
-        openTelegramLink: (url: string) => void
-        switchInlineQuery: (query: string, chatTypes?: string[]) => void
-        HapticFeedback?: {
-          impactOccurred: (style: string) => void
-          notificationOccurred: (type: string) => void
-          selectionChanged: () => void
-        }
-        BackButton?: {
-          show: () => void
-          hide: () => void
-          onClick: (cb: () => void) => void
-          offClick: (cb: () => void) => void
-        }
-        MainButton?: {
-          setText: (text: string) => void
-          show: () => void
-          hide: () => void
-          onClick: (cb: () => void) => void
-          offClick: (cb: () => void) => void
-          showProgress: () => void
-          hideProgress: () => void
-        }
-      }
-    }
+// — Init Data —
+
+export function getInitData(): string {
+  try {
+    return initDataRaw() || ''
+  } catch {
+    return ''
   }
 }

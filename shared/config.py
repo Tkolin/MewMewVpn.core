@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     remnawave_api_url: str = "http://remnawave:3000"
     remnawave_api_token: str = ""
     remnawave_sub_domain: str = "sub.mewmewvpn.online"
+    default_squad_uuid: str = ""
 
     # Payments
     stars_to_rub_rate: float = 1.5

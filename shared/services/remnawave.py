@@ -35,12 +35,18 @@ async def create_vpn_user(
     Returns:
         Tuple of (uuid, short_uuid, subscription_url).
     """
+    from shared.config import settings
+
     sdk = get_sdk()
+
+    squad_uuid = settings.default_squad_uuid or None
+
     request = CreateUserRequestDto(
         username=username,
         expire_at=datetime.now(tz=UTC) + timedelta(days=36500),  # ~100 years (billing controls access)
         hwid_device_limit=hwid_device_limit,
         telegram_id=telegram_id,
+        external_squad_uuid=squad_uuid,
     )
     response = await sdk.users.create_user(request)
     return response.uuid, response.short_uuid, response.subscription_url

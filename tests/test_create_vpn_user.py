@@ -10,7 +10,7 @@ import pytest
 
 @pytest.mark.asyncio
 async def test_create_vpn_user_passes_default_squad_uuid():
-    """create_vpn_user должен передавать default_squad_uuid как external_squad_uuid в SDK."""
+    """create_vpn_user должен передавать default_squad_uuid как active_internal_squads в SDK."""
     fake_squad_uuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 
     mock_response = AsyncMock()
@@ -33,12 +33,12 @@ async def test_create_vpn_user_passes_default_squad_uuid():
 
     mock_sdk.users.create_user.assert_called_once()
     request_dto = mock_sdk.users.create_user.call_args[0][0]
-    assert request_dto.external_squad_uuid == UUID(fake_squad_uuid)
+    assert request_dto.active_internal_squads == UUID(fake_squad_uuid)
 
 
 @pytest.mark.asyncio
 async def test_create_vpn_user_squad_uuid_none_when_empty():
-    """Если default_squad_uuid пуст, external_squad_uuid должен быть None."""
+    """Если default_squad_uuid пуст, active_internal_squads должен быть None."""
     mock_response = AsyncMock()
     mock_response.uuid = "new-uuid"
     mock_response.short_uuid = "short"
@@ -59,4 +59,4 @@ async def test_create_vpn_user_squad_uuid_none_when_empty():
 
     mock_sdk.users.create_user.assert_called_once()
     request_dto = mock_sdk.users.create_user.call_args[0][0]
-    assert request_dto.external_squad_uuid is None
+    assert request_dto.active_internal_squads is None

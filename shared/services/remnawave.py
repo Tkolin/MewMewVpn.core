@@ -48,7 +48,7 @@ async def create_vpn_user(
         expire_at=datetime.now(tz=UTC) + timedelta(days=36500),  # ~100 years (billing controls access)
         hwid_device_limit=hwid_device_limit,
         telegram_id=telegram_id,
-        external_squad_uuid=squad_uuid,
+        active_internal_squads=squad_uuid,
         description=description,
     )
     response = await sdk.users.create_user(request)

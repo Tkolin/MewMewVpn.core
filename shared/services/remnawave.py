@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from remnawave import RemnawaveSDK
 from remnawave.models import CreateUserRequestDto, UpdateUserRequestDto
@@ -48,7 +49,7 @@ async def create_vpn_user(
         expire_at=datetime.now(tz=UTC) + timedelta(days=36500),  # ~100 years (billing controls access)
         hwid_device_limit=hwid_device_limit,
         telegram_id=telegram_id,
-        active_internal_squads=squad_uuid,
+        active_internal_squads=[UUID(squad_uuid)] if squad_uuid else None,
         description=description,
     )
     response = await sdk.users.create_user(request)

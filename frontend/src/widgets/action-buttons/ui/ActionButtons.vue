@@ -77,7 +77,7 @@ function selectAll(event: Event) {
       <Download :size="20" />
       Установить
     </AppButton>
-    <AppButton variant="primary" size="lg" class="action-buttons__topup" @click="goTopup">
+    <AppButton variant="primary" size="lg" @click="goTopup">
       <Wallet :size="20" />
       Пополнить
     </AppButton>
@@ -86,13 +86,9 @@ function selectAll(event: Event) {
 
 <style scoped>
 .action-buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-}
-
-.action-buttons__topup {
-  grid-column: 1 / -1;
 }
 
 .key-modal-hint {

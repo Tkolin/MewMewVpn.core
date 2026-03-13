@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { InstallStep } from '../model/useInstallSteps'
-import { AppButton } from '@/shared/ui'
+import { AppButton, AppSheet } from '@/shared/ui'
 import { copyToClipboard } from '@/shared/lib/clipboard'
-import { openLink, hapticImpact } from '@/shared/lib/telegram'
+import { openLink, hapticImpact, hapticNotification } from '@/shared/lib/telegram'
 import { Copy, Check, ExternalLink, Home, CheckCircle } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -16,6 +16,13 @@ const emit = defineEmits<{
 }>()
 
 const copied = ref(false)
+const showKeyModal = ref(false)
+const copyAttempts = ref(0)
+
+function openKeyModal() {
+  hapticNotification('warning')
+  showKeyModal.value = true
+}
 
 async function handleAction() {
   if (!props.step.action) return
@@ -30,10 +37,21 @@ async function handleAction() {
       break
     case 'copy':
       if (props.step.action.url) {
+        copyAttempts.value++
+
+        if (copyAttempts.value >= 3) {
+          copyAttempts.value = 0
+          openKeyModal()
+          return
+        }
+
         const ok = await copyToClipboard(props.step.action.url)
         if (ok) {
           copied.value = true
+          copyAttempts.value = 0
           setTimeout(() => { copied.value = false }, 2000)
+        } else {
+          openKeyModal()
         }
       }
       break
@@ -41,6 +59,11 @@ async function handleAction() {
       emit('done')
       break
   }
+}
+
+function selectAll(event: Event) {
+  const el = event.target as HTMLTextAreaElement
+  el.select()
 }
 </script>
 
@@ -72,6 +95,17 @@ async function handleAction() {
         {{ step.action.label }}
       </template>
     </AppButton>
+
+    <AppSheet :open="showKeyModal" title="Ключ подписки" @close="showKeyModal = false">
+      <p class="key-modal-hint">Выделите и скопируйте ключ вручную:</p>
+      <textarea
+        class="key-modal-textarea"
+        readonly
+        :value="step.action?.url"
+        @focus="selectAll"
+        @click="selectAll"
+      />
+    </AppSheet>
   </div>
 </template>
 
@@ -101,5 +135,25 @@ async function handleAction() {
   line-height: 1.5;
   color: var(--tg-theme-hint-color, #999999);
   margin: 0;
+}
+
+.key-modal-hint {
+  font-size: 14px;
+  color: var(--tg-theme-hint-color, #999999);
+  margin-bottom: 12px;
+}
+
+.key-modal-textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: 12px;
+  font-size: 13px;
+  font-family: monospace;
+  color: var(--tg-theme-text-color, #000000);
+  background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+  border: 1px solid var(--tg-theme-hint-color, #cccccc);
+  border-radius: 10px;
+  resize: none;
+  word-break: break-all;
 }
 </style>

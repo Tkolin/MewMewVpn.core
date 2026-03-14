@@ -35,6 +35,6 @@ async def get_stats(request: Request, user: CurrentUser, session: SessionDep) ->
     return ReferralStatsResponse(
         total_earned=float(total_earned),
         referrals_count=referrals_count,
-        percent=float(user.referral_percent),
+        reward=float(user.referral_reward),
         referral_link=referral_link,
     )

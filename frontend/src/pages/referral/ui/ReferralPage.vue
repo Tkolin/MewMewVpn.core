@@ -59,7 +59,7 @@ onUnmounted(() => {
       <ReferralStatsView
         :total-earned="stats.total_earned"
         :referrals-count="stats.referrals_count"
-        :percent="stats.percent"
+        :reward="stats.reward"
         class="referral-section"
       />
 
@@ -76,7 +76,7 @@ onUnmounted(() => {
       <WithdrawButton class="referral-section" />
 
       <p class="referral-hint referral-section">
-        Вы получаете {{ stats.percent }}% от каждого пополнения вашего реферала.
+        Вы получаете {{ stats.reward }}₽ за каждое пополнение вашего реферала.
         Приглашайте друзей и зарабатывайте!
       </p>
     </template>

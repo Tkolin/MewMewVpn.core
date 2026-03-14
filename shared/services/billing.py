@@ -237,9 +237,6 @@ async def process_successful_payment(
 ) -> None:
     from aiogram import Bot
 
-    from shared.models.referral import ReferralReward
-    from shared.services.notifications import notify_referral_bonus
-
     assert isinstance(bot, Bot)
 
     # Credit balance
@@ -248,30 +245,6 @@ async def process_successful_payment(
     user = result.scalar_one()
     user.balance += amount
     await session.flush()
-
-    # Referral bonus
-    if user.referrer_id:
-        referrer_stmt = select(User).where(User.id == user.referrer_id).with_for_update()
-        referrer_result = await session.execute(referrer_stmt)
-        referrer = referrer_result.scalar_one()
-
-        bonus = amount * user.referral_percent / Decimal("100")
-        referrer.balance += bonus
-
-        reward = ReferralReward(
-            referrer_id=referrer.id,
-            referred_id=user.id,
-            payment_id=payment_id,
-            amount=bonus,
-            percent_applied=user.referral_percent,
-        )
-        session.add(reward)
-        await session.flush()
-
-        try:
-            await notify_referral_bonus(bot, referrer.telegram_id, bonus)
-        except Exception:
-            logger.warning("Failed to notify referrer %d about bonus", referrer.telegram_id)
 
     # Restore VPN if needed
     await restore_after_payment(session, bot, user_id)

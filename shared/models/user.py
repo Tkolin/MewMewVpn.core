@@ -25,7 +25,7 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_admin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     referrer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
-    referral_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=Decimal("10"))
+    referral_reward: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=Decimal("50"))
 
     # VPN connection fields (Remnawave)
     remnawave_username: Mapped[str | None] = mapped_column(String(255))

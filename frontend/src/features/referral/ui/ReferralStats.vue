@@ -5,7 +5,7 @@ import { formatMoneyShort } from '@/shared/lib/formatters'
 defineProps<{
   totalEarned: number
   referralsCount: number
-  percent: number
+  reward: number
 }>()
 </script>
 
@@ -27,8 +27,8 @@ defineProps<{
       </AppCard>
       <AppCard padding="md">
         <div class="stat-small">
-          <span class="stat-small__value">{{ percent }}%</span>
-          <span class="stat-small__label">Кэшбек</span>
+          <span class="stat-small__value">{{ reward }}₽</span>
+          <span class="stat-small__label">Бонус</span>
         </div>
       </AppCard>
     </div>

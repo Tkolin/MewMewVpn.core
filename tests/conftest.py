@@ -62,7 +62,7 @@ async def sample_user(session: AsyncSession) -> User:
         remnawave_username="u1",
         remnawave_uuid="550e8400-e29b-41d4-a716-446655440000",
         short_uuid="abc123",
-        referral_percent=Decimal("10"),
+        referral_reward=Decimal("50"),
     )
     session.add(user)
     await session.flush()

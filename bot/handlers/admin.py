@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 class AdminStates(StatesGroup):
     waiting_user_search = State()
     waiting_credit_amount = State()
-    waiting_ref_percent = State()
+    waiting_ref_reward = State()
     waiting_broadcast_text = State()
     confirm_broadcast = State()
 
@@ -134,7 +134,7 @@ async def admin_process_user_search(message: Message, state: FSMContext, session
         f"Баланс: {user.balance}₽\n"
         f"VPN: {'✅' if user.remnawave_uuid else '❌'}\n"
         f"Рефералов: {ref_count}\n"
-        f"Реф. %: {user.referral_percent}%\n"
+        f"Реф. бонус: {user.referral_reward}₽\n"
         f"Активен: {'✅' if user.is_active else '❌'}\n"
         f"Регистрация: {user.created_at.strftime('%d.%m.%Y')}"
     )
@@ -207,22 +207,22 @@ async def admin_block_user(callback: CallbackQuery, callback_data: AdminCB, sess
 
 
 @router.callback_query(AdminCB.filter(F.action == "set_ref_pct"))
-async def admin_set_ref_pct_start(callback: CallbackQuery, callback_data: AdminCB, state: FSMContext) -> None:
+async def admin_set_ref_reward_start(callback: CallbackQuery, callback_data: AdminCB, state: FSMContext) -> None:
     if not is_admin(callback.from_user.id):
         return
-    await state.set_state(AdminStates.waiting_ref_percent)
+    await state.set_state(AdminStates.waiting_ref_reward)
     await state.update_data(target_user_id=callback_data.target_id)
-    await callback.message.edit_text("Введите новый реферальный процент (число):")  # type: ignore[union-attr]
+    await callback.message.edit_text("Введите реферальный бонус за пополнение (₽):")  # type: ignore[union-attr]
     await callback.answer()
 
 
-@router.message(AdminStates.waiting_ref_percent)
-async def admin_set_ref_pct_process(message: Message, state: FSMContext, session: AsyncSession) -> None:
+@router.message(AdminStates.waiting_ref_reward)
+async def admin_set_ref_reward_process(message: Message, state: FSMContext, session: AsyncSession) -> None:
     if not is_admin(message.from_user.id):  # type: ignore[union-attr]
         return
 
     try:
-        pct = Decimal(message.text.strip())  # type: ignore[union-attr]
+        reward = Decimal(message.text.strip())  # type: ignore[union-attr]
     except Exception:
         await message.answer("Введите число.")
         return
@@ -238,11 +238,11 @@ async def admin_set_ref_pct_process(message: Message, state: FSMContext, session
         await message.answer("Пользователь не найден.")
         return
 
-    user.referral_percent = pct
+    user.referral_reward = reward
     await session.flush()
 
     await message.answer(
-        f"✅ Реферальный % для {user.telegram_id} установлен: {pct}%",
+        f"✅ Реферальный бонус для {user.telegram_id} установлен: {reward}₽",
         reply_markup=admin_menu_kb(),
     )
 

@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     billing_paused: bool = False
 
     # Referral
-    referral_percent: int = 10
+    referral_reward: int = 50
 
     # Frontend
     webapp_url: str = ""

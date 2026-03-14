@@ -66,7 +66,7 @@ class CreatePaymentResponse(BaseModel):
 class ReferralStatsResponse(BaseModel):
     total_earned: float
     referrals_count: int
-    percent: float
+    reward: float
     referral_link: str
 
 

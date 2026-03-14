@@ -13,7 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.keyboards.inline import MenuCB, main_menu_kb
 from shared.config import settings
+from shared.models.referral import ReferralReward
 from shared.models.user import User
+from shared.services.notifications import notify_referral_bonus
 from shared.services.remnawave import create_vpn_user
 
 router = Router()
@@ -45,6 +47,7 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
     if user is None:
         # Parse referral deep link
         referrer_id: int | None = None
+        referrer: User | None = None
         args = message.text.split() if message.text else []  # type: ignore[union-attr]
         if len(args) > 1 and args[1].startswith("ref_"):
             try:
@@ -63,11 +66,27 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
             first_name=message.from_user.first_name,  # type: ignore[union-attr]
             balance=Decimal("50"),
             referrer_id=referrer_id,
-            referral_percent=Decimal(str(settings.referral_percent)),
+            referral_reward=Decimal(str(settings.referral_reward)),
         )
         session.add(user)
         await session.flush()
         logger.info("New user registered: telegram_id=%d, referrer_id=%s, balance=50₽", telegram_id, referrer_id)
+
+        # Credit referral bonus to referrer
+        if referrer_id and referrer:
+            bonus = referrer.referral_reward
+            referrer.balance += bonus
+            reward = ReferralReward(
+                referrer_id=referrer.id,
+                referred_id=user.id,
+                amount=bonus,
+            )
+            session.add(reward)
+            await session.flush()
+            try:
+                await notify_referral_bonus(message.bot, referrer.telegram_id, bonus)  # type: ignore[arg-type]
+            except Exception:
+                logger.warning("Failed to notify referrer %d about bonus", referrer.telegram_id)
 
         # Auto-create Remnawave user with 1 device
         suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=3))

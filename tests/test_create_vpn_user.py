@@ -33,7 +33,7 @@ async def test_create_vpn_user_passes_default_squad_uuid():
 
     mock_sdk.users.create_user.assert_called_once()
     request_dto = mock_sdk.users.create_user.call_args[0][0]
-    assert request_dto.active_internal_squads == UUID(fake_squad_uuid)
+    assert request_dto.active_internal_squads == [UUID(fake_squad_uuid)]
 
 
 @pytest.mark.asyncio

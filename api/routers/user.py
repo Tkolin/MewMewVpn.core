@@ -1,4 +1,4 @@
-"""User endpoints: GET /user/me, GET /user/connection, POST /user/add-ip, POST /user/remove-ip, POST /user/cancel-remove-ip."""
+"""User endpoints: GET /user/me, GET /user/connection, GET /user/vpn-status, POST /user/add-ip, POST /user/remove-ip, POST /user/cancel-remove-ip."""
 
 from __future__ import annotations
 
@@ -9,10 +9,10 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import func, select
 
 from api.deps import CurrentUser, SessionDep
-from api.schemas import UserConnectionResponse, UserResponse
+from api.schemas import UserConnectionResponse, UserResponse, VpnStatusResponse
 from shared.config import settings
 from shared.models.user import User
-from shared.services.remnawave import build_subscription_url, update_device_limit
+from shared.services.remnawave import build_subscription_url, get_user_by_uuid, update_device_limit
 
 router = APIRouter(prefix="/user", tags=["user"])
 logger = logging.getLogger(__name__)
@@ -50,9 +50,42 @@ async def get_connection(user: CurrentUser, session: SessionDep) -> UserConnecti
     )
 
 
+@router.get("/vpn-status", response_model=VpnStatusResponse)
+async def get_vpn_status(user: CurrentUser, session: SessionDep) -> VpnStatusResponse:
+    """Fetch real-time VPN info from Remnawave panel."""
+    if not user.remnawave_uuid:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Подключение не создано")
+
+    try:
+        rw_user = await get_user_by_uuid(user.remnawave_uuid)
+    except Exception:
+        logger.exception("Failed to fetch user from Remnawave")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Ошибка VPN-сервера") from None
+
+    used_bytes = 0
+    if hasattr(rw_user, "user_traffic") and rw_user.user_traffic:
+        used_bytes = getattr(rw_user.user_traffic, "used_traffic_bytes", 0) or 0
+
+    online_at = None
+    if hasattr(rw_user, "online_at") and rw_user.online_at:
+        online_at = str(rw_user.online_at)
+
+    rw_status = "unknown"
+    if hasattr(rw_user, "status") and rw_user.status:
+        rw_status = str(rw_user.status)
+
+    return VpnStatusResponse(
+        status=rw_status,
+        used_traffic_bytes=used_bytes,
+        online_at=online_at,
+        hwid_device_limit=getattr(rw_user, "hwid_device_limit", user.ip_limit) or user.ip_limit,
+    )
+
+
 @router.post("/add-ip")
 async def add_ip(user: CurrentUser, session: SessionDep) -> dict:
-    if user.balance < Decimal(str(settings.device_price_per_day)):
+    price = Decimal(str(settings.device_price_per_day))
+    if user.balance < price:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Недостаточно средств")
 
     if not user.remnawave_uuid:
@@ -67,6 +100,7 @@ async def add_ip(user: CurrentUser, session: SessionDep) -> dict:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Ошибка VPN-сервера") from None
 
     user.ip_limit = new_limit
+    user.balance -= price
     await session.flush()
     return {"ok": True, "ip_limit": new_limit}
 

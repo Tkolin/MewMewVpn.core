@@ -19,6 +19,7 @@ import {
   offMainButtonClick,
   retrieveRawInitData,
 } from '@telegram-apps/sdk-vue'
+import { popup } from '@telegram-apps/sdk'
 
 // — Haptics —
 
@@ -159,6 +160,35 @@ export function hideMainButtonProgress() {
   } catch {
     // not mounted
   }
+}
+
+// — Popup —
+
+export async function showConfirm(message: string, title?: string): Promise<boolean> {
+  if (popup.show.isAvailable()) {
+    const result = await popup.show({
+      title: title || '',
+      message,
+      buttons: [
+        { id: 'ok', type: 'default', text: 'Да' },
+        { id: 'cancel', type: 'destructive', text: 'Отмена' },
+      ],
+    })
+    return result === 'ok'
+  }
+  return window.confirm(message)
+}
+
+export async function showAlert(message: string, title?: string): Promise<void> {
+  if (popup.show.isAvailable()) {
+    await popup.show({
+      title: title || '',
+      message,
+      buttons: [{ id: 'ok', type: 'default', text: 'OK' }],
+    })
+    return
+  }
+  window.alert(message)
 }
 
 // — Init Data —

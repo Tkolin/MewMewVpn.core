@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/entities/user'
 import { StatusCard } from '@/widgets/status-card'
@@ -7,11 +7,19 @@ import { ActionButtons } from '@/widgets/action-buttons'
 import { DeviceSlots, useDevices } from '@/features/devices'
 import { AppCard, AppSheet } from '@/shared/ui'
 import { hapticImpact, hideBackButton } from '@/shared/lib/telegram'
-import { Smartphone, Users, ChevronRight } from 'lucide-vue-next'
+import { Smartphone, Users, ChevronRight, Wifi, WifiOff } from 'lucide-vue-next'
 
 const router = useRouter()
 const userStore = useUserStore()
-const { addIp, removeIp, cancelRemoveIp, loading: devicesLoading } = useDevices()
+const {
+  addIp,
+  removeIp,
+  cancelRemoveIp,
+  loading: devicesLoading,
+  vpnStatus,
+  vpnStatusLoading,
+  fetchVpnStatus,
+} = useDevices()
 
 const deviceSheetOpen = ref(false)
 
@@ -19,6 +27,23 @@ onMounted(() => {
   hideBackButton()
   userStore.fetchUser()
   userStore.fetchConnection()
+})
+
+watch(deviceSheetOpen, (isOpen) => {
+  if (isOpen) fetchVpnStatus()
+})
+
+const trafficFormatted = computed(() => {
+  if (!vpnStatus.value) return null
+  const bytes = vpnStatus.value.used_traffic_bytes
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} ГБ`
+})
+
+const vpnOnline = computed(() => {
+  if (!vpnStatus.value) return false
+  return vpnStatus.value.status === 'ACTIVE'
 })
 
 function openDeviceSheet() {
@@ -68,6 +93,25 @@ function goReferral() {
       @close="deviceSheetOpen = false"
     >
       <div class="device-sheet">
+        <!-- VPN status info -->
+        <div v-if="vpnStatusLoading" class="vpn-status vpn-status--loading">
+          Загрузка...
+        </div>
+        <div v-else-if="vpnStatus" class="vpn-status">
+          <div class="vpn-status__row">
+            <component :is="vpnOnline ? Wifi : WifiOff" :size="16" :class="['vpn-status__icon', vpnOnline ? 'vpn-status__icon--online' : 'vpn-status__icon--offline']" />
+            <span class="vpn-status__label">{{ vpnOnline ? 'Подключено' : 'Отключено' }}</span>
+          </div>
+          <div class="vpn-status__row">
+            <span class="vpn-status__label">Трафик:</span>
+            <span class="vpn-status__value">{{ trafficFormatted }}</span>
+          </div>
+          <div class="vpn-status__row">
+            <span class="vpn-status__label">Устройств на сервере:</span>
+            <span class="vpn-status__value">{{ vpnStatus.hwid_device_limit }}</span>
+          </div>
+        </div>
+
         <p class="device-sheet__hint">
           Нажмите на слот чтобы удалить. Каждый IP стоит 5 &#8381;/день.
         </p>
@@ -147,6 +191,47 @@ function goReferral() {
   text-align: center;
   margin: 0;
   line-height: 1.4;
+}
+
+.vpn-status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+  border-radius: 12px;
+}
+
+.vpn-status--loading {
+  text-align: center;
+  color: var(--tg-theme-hint-color, #999999);
+  font-size: 13px;
+}
+
+.vpn-status__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vpn-status__icon--online {
+  color: #34c759;
+}
+
+.vpn-status__icon--offline {
+  color: var(--tg-theme-hint-color, #999999);
+}
+
+.vpn-status__label {
+  font-size: 13px;
+  color: var(--tg-theme-text-color, #000000);
+}
+
+.vpn-status__value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tg-theme-text-color, #000000);
+  margin-left: auto;
 }
 
 @keyframes fadeSlideUp {

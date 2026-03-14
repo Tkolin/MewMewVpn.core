@@ -62,6 +62,12 @@ async def get_user_by_username(username: str):
     return await sdk.users.get_user_by_username(username)
 
 
+async def get_user_by_uuid(uuid: str):
+    """Get user info from Remnawave by UUID."""
+    sdk = get_sdk()
+    return await sdk.users.get_user_by_uuid(uuid)
+
+
 async def disable_user(uuid: str) -> None:
     """Disable a VPN user (set status INACTIVE)."""
     sdk = get_sdk()

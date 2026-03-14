@@ -21,6 +21,13 @@ class UserConnectionResponse(BaseModel):
     subscription_url: str
 
 
+class VpnStatusResponse(BaseModel):
+    status: str
+    used_traffic_bytes: int
+    online_at: str | None = None
+    hwid_device_limit: int
+
+
 # ── Payments ──
 
 

@@ -12,13 +12,20 @@ import { Smartphone, Users, ChevronRight, Wifi, WifiOff } from 'lucide-vue-next'
 const router = useRouter()
 const userStore = useUserStore()
 const {
-  addIp,
-  removeIp,
-  cancelRemoveIp,
+  addDevice,
+  removeDevice,
+  cancelRemoveDevice,
+  cancelPendingDevice,
+  refreshDevices,
   loading: devicesLoading,
   vpnStatus,
   vpnStatusLoading,
+  devices,
+  deviceLimit,
+  pendingSlot,
   fetchVpnStatus,
+  startPolling,
+  stopPolling,
 } = useDevices()
 
 const deviceSheetOpen = ref(false)
@@ -30,7 +37,18 @@ onMounted(() => {
 })
 
 watch(deviceSheetOpen, (isOpen) => {
-  if (isOpen) fetchVpnStatus()
+  if (isOpen) {
+    fetchVpnStatus()
+  } else {
+    stopPolling()
+  }
+})
+
+// Start polling when there's a pending slot and sheet is open
+watch(pendingSlot, (hasPending) => {
+  if (hasPending && deviceSheetOpen.value) {
+    startPolling()
+  }
 })
 
 const trafficFormatted = computed(() => {
@@ -72,7 +90,7 @@ function goReferral() {
         <div class="menu-item">
           <Smartphone :size="20" class="menu-item__icon" />
           <span class="menu-item__label">Устройства</span>
-          <span class="menu-item__value">{{ userStore.user?.ip_limit ?? 0 }}</span>
+          <span class="menu-item__value">{{ userStore.user?.device_limit ?? 0 }}</span>
           <ChevronRight :size="18" class="menu-item__arrow" />
         </div>
       </AppCard>
@@ -107,21 +125,24 @@ function goReferral() {
             <span class="vpn-status__value">{{ trafficFormatted }}</span>
           </div>
           <div class="vpn-status__row">
-            <span class="vpn-status__label">Устройств на сервере:</span>
-            <span class="vpn-status__value">{{ vpnStatus.hwid_device_limit }}</span>
+            <span class="vpn-status__label">Лимит устройств:</span>
+            <span class="vpn-status__value">{{ vpnStatus.device_limit }}</span>
           </div>
         </div>
 
         <p class="device-sheet__hint">
-          Нажмите на слот чтобы удалить. Каждый IP стоит 5 &#8381;/день.
+          Каждое устройство стоит 5 &#8381;/день. Нажмите на устройство для подробностей.
         </p>
         <DeviceSlots
-          :ip-limit="userStore.user?.ip_limit ?? 0"
-          :pending-removal="userStore.user?.pending_ip_removal ?? 0"
+          :devices="devices"
+          :device-limit="deviceLimit"
           :loading="devicesLoading"
-          @add="addIp"
-          @remove="removeIp"
-          @cancel-remove="cancelRemoveIp"
+          :pending-slot="pendingSlot"
+          @add="addDevice"
+          @remove="removeDevice"
+          @cancel-remove="cancelRemoveDevice"
+          @cancel-pending="cancelPendingDevice"
+          @refresh="refreshDevices"
         />
       </div>
     </AppSheet>

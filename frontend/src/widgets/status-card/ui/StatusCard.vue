@@ -62,7 +62,7 @@ const statusText = computed(() =>
         </div>
         <div class="status-row">
           <Smartphone :size="16" class="status-icon" />
-          <span>IP: {{ user.ip_limit }}</span>
+          <span>Устройств: {{ user.device_limit }}</span>
         </div>
         <div class="status-row">
           <Zap :size="16" class="status-icon" />

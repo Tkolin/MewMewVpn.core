@@ -11,6 +11,7 @@ from bot.keyboards.inline import MenuCB, cabinet_kb
 from shared.config import settings
 from shared.models.referral import ReferralReward
 from shared.models.user import User
+from shared.services.remnawave import get_user_by_uuid
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -26,7 +27,15 @@ async def show_cabinet(callback: CallbackQuery, session: AsyncSession) -> None:
         await callback.answer("Пользователь не найден", show_alert=True)
         return
 
-    daily_charge = user.ip_limit * settings.device_price_per_day
+    device_limit = 1
+    if user.remnawave_uuid:
+        try:
+            rw_user = await get_user_by_uuid(user.remnawave_uuid)
+            device_limit = getattr(rw_user, "hwid_device_limit", 1) or 1
+        except Exception:
+            pass
+
+    daily_charge = device_limit * settings.device_price_per_day
     days_left = int(user.balance / daily_charge) if daily_charge > 0 else 999
 
     # Referral stats
@@ -43,7 +52,7 @@ async def show_cabinet(callback: CallbackQuery, session: AsyncSession) -> None:
     text = (
         f"👤 ID: {user.telegram_id}\n"
         f"💰 Баланс: {user.balance}₽\n"
-        f"📱 Одновременных IP: {user.ip_limit}\n"
+        f"📱 Одновременных устройств: {device_limit}\n"
         f"💸 Расход: {daily_charge}₽/день\n"
         f"📅 Хватит на: {days_left} дней\n"
         f"🤝 Рефералов: {ref_count}\n"

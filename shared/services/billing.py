@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from shared.config import settings
 from shared.models.billing_log import BillingLog
+from shared.models.pending_device_removal import PendingDeviceRemoval
 from shared.models.user import User
 from shared.services.notifications import (
     notify_last_day,
@@ -17,7 +18,13 @@ from shared.services.notifications import (
     notify_vpn_disabled,
     notify_vpn_restored,
 )
-from shared.services.remnawave import disable_user, enable_user, update_device_limit
+from shared.services.remnawave import (
+    delete_user_device,
+    disable_user,
+    enable_user,
+    get_user_by_uuid,
+    update_device_limit,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -41,24 +48,24 @@ async def run_daily_billing(session: AsyncSession, bot: object) -> BillingResult
         logger.info("Billing paused, skipped")
         return result
 
-    # Process pending IP removals before billing
-    await _process_pending_removals(session)
+    # Process pending device removals before billing
+    await process_pending_removals(session)
 
     today = date.today()
     price = Decimal(str(settings.device_price_per_day))
 
-    # Find users with active VPN (ip_limit > 0)
-    stmt = select(User.id).where(User.ip_limit > 0)
+    # Find users with Remnawave accounts
+    stmt = select(User.id).where(User.remnawave_uuid.is_not(None))
     db_result = await session.execute(stmt)
     user_ids = [row[0] for row in db_result.all()]
 
     for user_id in user_ids:
         try:
-            status, amount = await _bill_user(session, bot, user_id, today, price)
-            if status == "charged":
+            bill_status, amount = await _bill_user(session, bot, user_id, today, price)
+            if bill_status == "charged":
                 result.charged += 1
                 result.total_amount += amount
-            elif status == "insufficient":
+            elif bill_status == "insufficient":
                 result.insufficient += 1
         except Exception:
             logger.exception("Billing failed for user_id=%d", user_id)
@@ -68,31 +75,43 @@ async def run_daily_billing(session: AsyncSession, bot: object) -> BillingResult
     return result
 
 
-async def _process_pending_removals(session: AsyncSession) -> None:
-    """Apply all pending IP removals: reduce ip_limit and update Remnawave."""
-    stmt = select(User).where(User.pending_ip_removal > 0)
+async def process_pending_removals(session: AsyncSession) -> None:
+    """Process all pending device removals: delete devices and reduce limits."""
+    stmt = select(PendingDeviceRemoval)
     db_result = await session.execute(stmt)
-    users = db_result.scalars().all()
+    pending_removals = db_result.scalars().all()
 
-    for user in users:
-        new_limit = max(1, user.ip_limit - user.pending_ip_removal)
-        logger.info(
-            "Processing pending removal for user %d: ip_limit %d -> %d (pending: %d)",
-            user.id,
-            user.ip_limit,
-            new_limit,
-            user.pending_ip_removal,
-        )
+    for removal in pending_removals:
+        user_stmt = select(User).where(User.id == removal.user_id)
+        user_result = await session.execute(user_stmt)
+        user = user_result.scalar_one_or_none()
+        if not user or not user.remnawave_uuid:
+            await session.delete(removal)
+            continue
 
-        if user.remnawave_uuid and new_limit != user.ip_limit:
-            try:
+        try:
+            # Delete device from Remnawave
+            await delete_user_device(removal.hwid, user.remnawave_uuid)
+        except Exception:
+            logger.exception(
+                "Failed to delete device %s for user %d from Remnawave",
+                removal.hwid,
+                user.id,
+            )
+            continue
+
+        try:
+            # Reduce device limit
+            rw_user = await get_user_by_uuid(user.remnawave_uuid)
+            current_limit = getattr(rw_user, "hwid_device_limit", 1) or 1
+            new_limit = max(1, current_limit - 1)
+            if new_limit != current_limit:
                 await update_device_limit(user.remnawave_uuid, new_limit)
-            except Exception:
-                logger.exception("Failed to update Remnawave device limit for user %d", user.id)
-                continue
+        except Exception:
+            logger.exception("Failed to update device limit for user %d", user.id)
 
-        user.ip_limit = new_limit
-        user.pending_ip_removal = 0
+        await session.delete(removal)
+        logger.info("Processed pending removal: device %s for user %d", removal.hwid, user.id)
 
     await session.flush()
 
@@ -113,10 +132,21 @@ async def _bill_user(
     result = await session.execute(stmt)
     user = result.scalar_one()
 
-    if user.ip_limit <= 0:
+    if not user.remnawave_uuid:
         return None, Decimal("0")
 
-    charge = Decimal(str(user.ip_limit)) * price
+    # Get device limit from Remnawave
+    try:
+        rw_user = await get_user_by_uuid(user.remnawave_uuid)
+        device_limit = getattr(rw_user, "hwid_device_limit", 1) or 1
+    except Exception:
+        logger.exception("Failed to fetch Remnawave user for billing, user_id=%d", user_id)
+        return None, Decimal("0")
+
+    if device_limit <= 0:
+        return None, Decimal("0")
+
+    charge = Decimal(str(device_limit)) * price
     balance_before = user.balance
 
     if user.balance >= charge:
@@ -125,7 +155,7 @@ async def _bill_user(
         billing_log = BillingLog(
             user_id=user_id,
             amount=charge,
-            devices_count=user.ip_limit,
+            devices_count=device_limit,
             balance_before=balance_before,
             balance_after=user.balance,
             status="charged",
@@ -152,7 +182,7 @@ async def _bill_user(
         billing_log = BillingLog(
             user_id=user_id,
             amount=charge,
-            devices_count=user.ip_limit,
+            devices_count=device_limit,
             balance_before=balance_before,
             balance_after=user.balance,
             status="insufficient",
@@ -160,11 +190,10 @@ async def _bill_user(
         )
         session.add(billing_log)
 
-        if user.remnawave_uuid:
-            try:
-                await disable_user(user.remnawave_uuid)
-            except Exception:
-                logger.exception("Failed to disable VPN in Remnawave for user %d", user.id)
+        try:
+            await disable_user(user.remnawave_uuid)
+        except Exception:
+            logger.exception("Failed to disable VPN in Remnawave for user %d", user.id)
 
         await session.flush()
 
@@ -184,16 +213,17 @@ async def restore_after_payment(session: AsyncSession, bot: object, user_id: int
     result = await session.execute(stmt)
     user = result.scalar_one()
 
-    if user.ip_limit > 0 and user.remnawave_uuid:
+    if user.remnawave_uuid:
         try:
+            rw_user = await get_user_by_uuid(user.remnawave_uuid)
+            device_limit = getattr(rw_user, "hwid_device_limit", 1) or 1
             await enable_user(user.remnawave_uuid)
-            await update_device_limit(user.remnawave_uuid, user.ip_limit)
         except Exception:
             logger.exception("Failed to restore VPN for user %d", user.id)
             return
 
         try:
-            await notify_vpn_restored(bot, user.telegram_id, user.ip_limit)
+            await notify_vpn_restored(bot, user.telegram_id, device_limit)
         except Exception:
             logger.warning("Failed to send VPN restored notification to %d", user.telegram_id)
 

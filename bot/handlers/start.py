@@ -82,7 +82,6 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
             user.remnawave_username = rw_username
             user.remnawave_uuid = str(rw_uuid)
             user.short_uuid = str(short_uuid)
-            user.ip_limit = 1
             await session.flush()
             logger.info("Auto-created Remnawave user for user %d", user.id)
         except Exception:

@@ -4,6 +4,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+import httpx
 from remnawave import RemnawaveSDK
 from remnawave.models import CreateUserRequestDto, UpdateUserRequestDto
 
@@ -108,3 +109,29 @@ def build_subscription_url(short_uuid: str) -> str:
 
     domain = settings.remnawave_sub_domain.rstrip("/")
     return f"https://{domain}/{short_uuid}"
+
+
+async def get_user_devices(user_uuid: str) -> dict:
+    """Get HWID devices for a user via Remnawave API."""
+    from shared.config import settings
+
+    async with httpx.AsyncClient() as client:
+        resp = await client.get(
+            f"{settings.remnawave_api_url}/api/hwid/devices/{user_uuid}",
+            headers={"Authorization": f"Bearer {settings.remnawave_api_token}"},
+        )
+        resp.raise_for_status()
+        return resp.json()["response"]
+
+
+async def delete_user_device(hwid: str, user_uuid: str) -> None:
+    """Delete a specific HWID device via Remnawave API."""
+    from shared.config import settings
+
+    async with httpx.AsyncClient() as client:
+        resp = await client.post(
+            f"{settings.remnawave_api_url}/api/hwid/devices/delete",
+            headers={"Authorization": f"Bearer {settings.remnawave_api_token}"},
+            json={"hwid": hwid, "userUuid": user_uuid},
+        )
+        resp.raise_for_status()

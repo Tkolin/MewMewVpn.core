@@ -49,12 +49,10 @@ async def cmd_admin(message: Message, session: AsyncSession) -> None:
     # Statistics
     user_count = (await session.execute(select(func.count()).select_from(User))).scalar()
 
-    active_users_stmt = select(func.count()).select_from(User).where(User.ip_limit > 0)
+    active_users_stmt = select(func.count()).select_from(User).where(User.remnawave_uuid.is_not(None))
     active_users = (await session.execute(active_users_stmt)).scalar()
 
-    total_ips = (
-        await session.execute(select(func.coalesce(func.sum(User.ip_limit), 0)).where(User.ip_limit > 0))
-    ).scalar()
+    total_ips = active_users  # device limits are managed in Remnawave
 
     today = datetime.now(UTC).date()
     revenue_today = (
@@ -134,7 +132,7 @@ async def admin_process_user_search(message: Message, state: FSMContext, session
         f"Username: @{user.username or '—'}\n"
         f"Имя: {user.first_name or '—'}\n"
         f"Баланс: {user.balance}₽\n"
-        f"IP лимит: {user.ip_limit}\n"
+        f"VPN: {'✅' if user.remnawave_uuid else '❌'}\n"
         f"Рефералов: {ref_count}\n"
         f"Реф. %: {user.referral_percent}%\n"
         f"Активен: {'✅' if user.is_active else '❌'}\n"
@@ -285,9 +283,9 @@ async def admin_broadcast_audience(
     if audience == "all":
         stmt = select(User.telegram_id).where(User.is_active.is_(True))
     elif audience == "active":
-        stmt = select(User.telegram_id).where(User.is_active.is_(True), User.ip_limit > 0)
+        stmt = select(User.telegram_id).where(User.is_active.is_(True), User.remnawave_uuid.is_not(None))
     else:  # inactive
-        stmt = select(User.telegram_id).where(User.is_active.is_(True), User.ip_limit == 0)
+        stmt = select(User.telegram_id).where(User.is_active.is_(True), User.remnawave_uuid.is_(None))
 
     result = await session.execute(stmt)
     user_ids = [row[0] for row in result.all()]

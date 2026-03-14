@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, Numeric, String, func
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Numeric, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from shared.models.base import Base
@@ -31,8 +31,6 @@ class User(Base):
     remnawave_username: Mapped[str | None] = mapped_column(String(255))
     remnawave_uuid: Mapped[str | None] = mapped_column(String(255))
     short_uuid: Mapped[str | None] = mapped_column(String(255))
-    ip_limit: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
-    pending_ip_removal: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

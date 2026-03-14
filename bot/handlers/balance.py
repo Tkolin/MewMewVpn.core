@@ -20,6 +20,7 @@ from shared.config import settings
 from shared.models.billing_log import BillingLog
 from shared.models.payment import Payment
 from shared.models.user import User
+from shared.services.remnawave import get_user_by_uuid
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -39,7 +40,15 @@ async def show_balance(callback: CallbackQuery, session: AsyncSession) -> None:
         await callback.answer("Пользователь не найден", show_alert=True)
         return
 
-    daily_charge = user.ip_limit * settings.device_price_per_day
+    device_limit = 1
+    if user.remnawave_uuid:
+        try:
+            rw_user = await get_user_by_uuid(user.remnawave_uuid)
+            device_limit = getattr(rw_user, "hwid_device_limit", 1) or 1
+        except Exception:
+            pass
+
+    daily_charge = device_limit * settings.device_price_per_day
     days_left = int(user.balance / daily_charge) if daily_charge > 0 else 999
 
     text = f"💰 Баланс: {user.balance}₽\n💸 Расход: {daily_charge}₽/день\n📅 Хватит на: {days_left} дней"

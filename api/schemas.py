@@ -10,8 +10,9 @@ from pydantic import BaseModel, Field
 class UserResponse(BaseModel):
     balance: float
     status: str  # "active" | "inactive"
-    ip_limit: int
-    pending_ip_removal: int
+    device_limit: int
+    device_count: int
+    pending_removals_count: int
     daily_cost: float
     days_left: int
     referrals_count: int
@@ -21,11 +22,28 @@ class UserConnectionResponse(BaseModel):
     subscription_url: str
 
 
+class DeviceResponse(BaseModel):
+    hwid: str
+    platform: str
+    os_version: str = ""
+    device_model: str = ""
+    user_agent: str = ""
+    created_at: str = ""
+    updated_at: str = ""
+    pending_removal: bool = False
+
+
+class DevicesListResponse(BaseModel):
+    devices: list[DeviceResponse]
+    device_limit: int
+
+
 class VpnStatusResponse(BaseModel):
     status: str
     used_traffic_bytes: int
     online_at: str | None = None
-    hwid_device_limit: int
+    device_limit: int
+    devices: list[DeviceResponse] = []
 
 
 # ── Payments ──
@@ -50,3 +68,10 @@ class ReferralStatsResponse(BaseModel):
     referrals_count: int
     percent: float
     referral_link: str
+
+
+# ── Device Management ──
+
+
+class RemoveDeviceRequest(BaseModel):
+    hwid: str

@@ -58,8 +58,9 @@ function makeUser(overrides = {}) {
   return {
     balance: 100,
     status: 'active' as const,
-    ip_limit: 2,
-    pending_ip_removal: 0,
+    device_limit: 2,
+    device_count: 2,
+    pending_removals_count: 0,
     daily_cost: 10,
     days_left: 10,
     referrals_count: 0,
@@ -75,13 +76,13 @@ describe('useDevices', () => {
     vi.mocked(apiClient.get).mockReturnValue({ json: vi.fn().mockResolvedValue({}) } as never)
   })
 
-  describe('addIp', () => {
+  describe('addDevice', () => {
     it('shows insufficient funds alert when balance is too low', async () => {
       const userStore = useUserStore()
       userStore.user = makeUser({ balance: 3 })
 
-      const { addIp } = useDevices()
-      await addIp()
+      const { addDevice } = useDevices()
+      await addDevice()
 
       expect(showAlert).toHaveBeenCalledWith(
         expect.stringContaining('Недостаточно средств'),
@@ -95,14 +96,14 @@ describe('useDevices', () => {
       userStore.user = makeUser()
       userStore.fetchUser = vi.fn()
 
-      const { addIp } = useDevices()
-      await addIp()
+      const { addDevice } = useDevices()
+      await addDevice()
 
       expect(showConfirm).toHaveBeenCalledWith(
         expect.stringContaining('5 ₽'),
         'Добавить устройство',
       )
-      expect(apiClient.post).toHaveBeenCalledWith('user/add-ip')
+      expect(apiClient.post).toHaveBeenCalledWith('user/add-device')
     })
 
     it('does not call API if user cancels confirmation', async () => {
@@ -111,34 +112,34 @@ describe('useDevices', () => {
 
       vi.mocked(showConfirm).mockResolvedValueOnce(false)
 
-      const { addIp } = useDevices()
-      await addIp()
+      const { addDevice } = useDevices()
+      await addDevice()
 
       expect(apiClient.post).not.toHaveBeenCalled()
     })
   })
 
-  describe('removeIp', () => {
+  describe('removeDevice', () => {
     it('shows confirmation dialog with next-day warning', async () => {
       const userStore = useUserStore()
       userStore.user = makeUser()
       userStore.fetchUser = vi.fn()
 
-      const { removeIp } = useDevices()
-      await removeIp()
+      const { removeDevice } = useDevices()
+      await removeDevice('test-hwid')
 
       expect(showConfirm).toHaveBeenCalledWith(
         expect.stringContaining('в конце дня'),
         'Удалить устройство?',
       )
-      expect(apiClient.post).toHaveBeenCalledWith('user/remove-ip')
+      expect(apiClient.post).toHaveBeenCalledWith('user/remove-device', { json: { hwid: 'test-hwid' } })
     })
 
     it('does not call API if user cancels', async () => {
       vi.mocked(showConfirm).mockResolvedValueOnce(false)
 
-      const { removeIp } = useDevices()
-      await removeIp()
+      const { removeDevice } = useDevices()
+      await removeDevice('test-hwid')
 
       expect(apiClient.post).not.toHaveBeenCalled()
     })
@@ -150,7 +151,8 @@ describe('useDevices', () => {
         status: 'ACTIVE',
         used_traffic_bytes: 1024 * 1024 * 100,
         online_at: '2026-03-14T12:00:00Z',
-        hwid_device_limit: 2,
+        device_limit: 2,
+        devices: [],
       }
       vi.mocked(apiClient.get).mockReturnValue({
         json: vi.fn().mockResolvedValue(mockStatus),

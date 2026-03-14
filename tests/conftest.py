@@ -53,13 +53,12 @@ def mock_bot():
 
 @pytest.fixture()
 async def sample_user(session: AsyncSession) -> User:
-    """Create a standard test user with balance=100, ip_limit=2."""
+    """Create a standard test user with balance=100."""
     user = User(
         telegram_id=111111,
         username="testuser",
         first_name="Test",
         balance=Decimal("100"),
-        ip_limit=2,
         remnawave_username="u1",
         remnawave_uuid="550e8400-e29b-41d4-a716-446655440000",
         short_uuid="abc123",

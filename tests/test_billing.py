@@ -1,4 +1,4 @@
-"""§1.1 Billing + §1.2 Payment processing tests."""
+"""Billing + Payment processing tests."""
 
 from __future__ import annotations
 
@@ -15,15 +15,23 @@ from shared.models.referral import ReferralReward
 from shared.models.user import User
 
 
+def _mock_rw_user(hwid_device_limit: int = 2):
+    rw = AsyncMock()
+    rw.hwid_device_limit = hwid_device_limit
+    rw.status = "ACTIVE"
+    return rw
+
+
 class TestDailyBilling:
-    """§1.1 — run_daily_billing."""
+    """run_daily_billing."""
 
     @pytest.mark.asyncio
     async def test_charge_sufficient_balance(self, session: AsyncSession, sample_user: User, mock_bot):
-        """User with balance=100, ip_limit=2, price=5 → balance=90, BillingLog(status=charged, amount=10)."""
+        """User with balance=100, device_limit=2, price=5 → balance=90, BillingLog(status=charged, amount=10)."""
         with (
             patch("shared.services.billing.settings") as mock_settings,
             patch("shared.services.billing.disable_user", new_callable=AsyncMock),
+            patch("shared.services.billing.get_user_by_uuid", new_callable=AsyncMock, return_value=_mock_rw_user(2)),
             patch("shared.services.billing.notify_low_balance", new_callable=AsyncMock),
             patch("shared.services.billing.notify_last_day", new_callable=AsyncMock),
             patch("shared.services.billing.notify_vpn_disabled", new_callable=AsyncMock),
@@ -54,7 +62,7 @@ class TestDailyBilling:
 
 
 class TestPaymentProcessing:
-    """§1.2 — process_successful_payment."""
+    """process_successful_payment."""
 
     @pytest.mark.asyncio
     async def test_credit_balance(self, session: AsyncSession, sample_user: User, mock_bot):
@@ -75,7 +83,7 @@ class TestPaymentProcessing:
 
         with (
             patch("shared.services.billing.enable_user", new_callable=AsyncMock),
-            patch("shared.services.billing.update_device_limit", new_callable=AsyncMock),
+            patch("shared.services.billing.get_user_by_uuid", new_callable=AsyncMock, return_value=_mock_rw_user(1)),
             patch("shared.services.billing.notify_vpn_restored", new_callable=AsyncMock),
         ):
             from shared.services.billing import process_successful_payment

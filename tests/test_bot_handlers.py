@@ -61,7 +61,6 @@ class TestStartHandler:
         user = result.scalar_one_or_none()
         assert user is not None
         assert user.balance == Decimal("50")
-        assert user.ip_limit == 1
         assert user.remnawave_uuid is not None
 
         # Remnawave was called

@@ -41,3 +41,24 @@ export const INSTALL_LINKS = {
 export type Platform = keyof typeof INSTALL_LINKS
 
 export const SUPPORT_BOT = 'tklvpn_support'
+
+export const LEGAL_DOCS = {
+  terms: {
+    label: 'Правила использования',
+    url: 'https://docs.google.com/document/d/1_r-8cODbZ718IrUV3sL9bupnpPpgSSh1sNI78oE65Ho/edit?usp=sharing',
+  },
+  offer: {
+    label: 'Публичная оферта',
+    url: 'https://docs.google.com/document/d/1otRCnhy94WEXRa_ctL4CNLxqlT9_nJ-qXXC1zhwdtlw/edit?tab=t.0',
+  },
+  privacy: {
+    label: 'Политика конфиденциальности',
+    url: 'https://docs.google.com/document/d/14CMenpntbQ_IgaYRrEkhmKQKKvvF8aqb2IrEvVYz3kk/edit?usp=sharing',
+  },
+  refund: {
+    label: 'Политика возврата',
+    url: 'https://docs.google.com/document/d/1G4dcy_pwN9WnMK7JW7-NbEXhaQ_UEx9N21-xKLHcww4/edit?usp=sharing',
+  },
+} as const
+
+export type LegalDocKey = keyof typeof LEGAL_DOCS

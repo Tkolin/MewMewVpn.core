@@ -8,6 +8,7 @@ import { DeviceSlots, useDevices } from '@/features/devices'
 import { AppCard, AppSheet } from '@/shared/ui'
 import { hapticImpact, hideBackButton } from '@/shared/lib/telegram'
 import { Smartphone, Users, ChevronRight, Wifi, WifiOff } from 'lucide-vue-next'
+import { LEGAL_DOCS } from '@/shared/config/constants'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -73,6 +74,11 @@ function goReferral() {
   hapticImpact('light')
   router.push('/referral')
 }
+
+function goLegal(type: string) {
+  hapticImpact('light')
+  router.push(`/legal/${type}`)
+}
 </script>
 
 <template>
@@ -103,6 +109,20 @@ function goReferral() {
           <ChevronRight :size="18" class="menu-item__arrow" />
         </div>
       </AppCard>
+    </div>
+
+    <div class="home-footer home-section">
+      <span class="home-footer__title">О приложении</span>
+      <div class="home-footer__links">
+        <span
+          v-for="(doc, key) in LEGAL_DOCS"
+          :key="key"
+          class="home-footer__link"
+          @click="goLegal(key)"
+        >
+          {{ doc.label }}
+        </span>
+      </div>
     </div>
 
     <AppSheet
@@ -253,6 +273,38 @@ function goReferral() {
   font-weight: 600;
   color: var(--tg-theme-text-color, #000000);
   margin-left: auto;
+}
+
+.home-footer {
+  margin-top: 8px;
+  text-align: center;
+}
+
+.home-footer__title {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tg-theme-hint-color, #999999);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.home-footer__links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.home-footer__link {
+  font-size: 13px;
+  color: var(--tg-theme-link-color, #2678b6);
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.home-footer__link:active {
+  opacity: 0.6;
 }
 
 @keyframes fadeSlideUp {

@@ -21,6 +21,10 @@ const routes: RouteRecordRaw[] = [
     path: '/referral',
     component: () => import('@/pages/referral/ui/ReferralPage.vue'),
   },
+  {
+    path: '/legal/:type',
+    component: () => import('@/pages/legal/ui/LegalDocPage.vue'),
+  },
 ]
 
 export const router = createRouter({

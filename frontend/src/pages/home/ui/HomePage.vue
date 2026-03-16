@@ -33,7 +33,6 @@ const deviceSheetOpen = ref(false)
 
 onMounted(() => {
   hideBackButton()
-  userStore.fetchUser()
   userStore.fetchConnection()
 })
 

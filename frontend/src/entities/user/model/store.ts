@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { HTTPError } from 'ky'
 import type { User, UserConnection } from './types'
 import { userApi } from '../api/userApi'
 
@@ -8,14 +9,20 @@ export const useUserStore = defineStore('user', () => {
   const connection = ref<UserConnection | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
+  const notFound = ref(false)
 
   async function fetchUser() {
     loading.value = true
     error.value = null
+    notFound.value = false
     try {
       user.value = await userApi.getMe()
     } catch (e) {
-      error.value = 'Не удалось загрузить данные'
+      if (e instanceof HTTPError && e.response.status === 404) {
+        notFound.value = true
+      } else {
+        error.value = 'Не удалось загрузить данные'
+      }
       throw e
     } finally {
       loading.value = false
@@ -35,5 +42,5 @@ export const useUserStore = defineStore('user', () => {
     await fetchUser()
   }
 
-  return { user, connection, loading, error, fetchUser, fetchConnection, refresh }
+  return { user, connection, loading, error, notFound, fetchUser, fetchConnection, refresh }
 })

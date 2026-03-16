@@ -40,6 +40,8 @@ export const INSTALL_LINKS = {
 
 export type Platform = keyof typeof INSTALL_LINKS
 
+export const BOT_USERNAME = import.meta.env.VITE_BOT_USERNAME || 'tklvpn_bot'
+
 export const SUPPORT_BOT = 'tklvpn_support'
 
 export const LEGAL_DOCS = {

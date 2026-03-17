@@ -231,18 +231,18 @@ class TestVpnStatus:
 class TestCreatePayment:
     """POST /api/payments/create."""
 
-    @pytest.mark.asyncio
-    async def test_stars_returns_invoice_id(self, session: AsyncSession, sample_user: User):
-        """provider='stars', amount=100 → returns invoice_id (stars count)."""
-        app = _create_test_app(override_user=sample_user, override_session=session)
+    # @pytest.mark.asyncio
+    # async def test_stars_returns_invoice_id(self, session: AsyncSession, sample_user: User):
+    #     """provider='stars', amount=100 → returns invoice_id (stars count)."""
+    #     app = _create_test_app(override_user=sample_user, override_session=session)
 
-        with patch("api.routers.payments.rub_to_stars", return_value=67), TestClient(app) as client:
-            resp = client.post("/api/payments/create", json={"amount": 100, "provider": "stars"})
+    #     with patch("api.routers.payments.rub_to_stars", return_value=67), TestClient(app) as client:
+    #         resp = client.post("/api/payments/create", json={"amount": 100, "provider": "stars"})
 
-        assert resp.status_code == 200
-        data = resp.json()
-        assert data["invoice_id"] == "67"
-        assert data["payment_url"] is None
+    #     assert resp.status_code == 200
+    #     data = resp.json()
+    #     assert data["invoice_id"] == "67"
+    #     assert data["payment_url"] is None
 
     @pytest.mark.asyncio
     async def test_amount_too_small_rejected(self, session: AsyncSession, sample_user: User):

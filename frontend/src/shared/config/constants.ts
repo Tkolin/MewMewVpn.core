@@ -9,8 +9,8 @@ export const MAX_TOPUP_AMOUNT = 100_000
 
 export const PAYMENT_PROVIDERS = {
   stars: { label: 'Telegram Stars', icon: 'Star' },
-  yoomoney: { label: 'YooMoney', icon: 'CreditCard' },
-  heleket: { label: 'Криптовалюта', icon: 'Bitcoin' },
+  // yoomoney: { label: 'YooMoney', icon: 'CreditCard' },
+  // heleket: { label: 'Криптовалюта', icon: 'Bitcoin' },
 } as const
 
 export type PaymentProvider = keyof typeof PAYMENT_PROVIDERS

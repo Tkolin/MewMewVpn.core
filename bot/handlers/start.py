@@ -31,7 +31,7 @@ FAQ_TEXT = (
     "📌 <b>Как пополнить баланс?</b>\n"
     "Откройте «Личный кабинет» → раздел пополнения.\n\n"
     "📌 <b>Поддержка</b>\n"
-    "Напишите нам: @hitvpn_support"
+    "Напишите нам: @MewMewVpnHelp"
 )
 
 
@@ -107,7 +107,7 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
             logger.exception("Failed to auto-create Remnawave user for user %d", user.id)
 
     first_name = message.from_user.first_name  # type: ignore[union-attr]
-    text = f"👋 Привет, {first_name}!\n\nДобро пожаловать в hitvpn."
+    text = f"👋 Привет, {first_name}!\n\nДобро пожаловать в Мяу VPN."
     await message.answer(text, reply_markup=main_menu_kb(settings.webapp_url))
 
 
@@ -143,8 +143,8 @@ async def show_referral(callback: CallbackQuery) -> None:
     text = (
         f"🤜🤛 Отправьте другу ссылку:\n\n"
         f"https://t.me/{bot_username}?start=ref_{telegram_id}\n\n"
-        f"Когда ваш друг создаст аккаунт hitvpn, "
-        f"вы получите 50₽ на баланс в сервисе hitvpn!"
+        f"Когда ваш друг создаст аккаунт, "
+        f"вы получите 50₽ на баланс в сервисе Мяу VPN!"
     )
 
     await callback.message.edit_text(  # type: ignore[union-attr]

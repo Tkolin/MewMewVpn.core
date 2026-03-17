@@ -47,7 +47,7 @@ export const SUPPORT_BOT = 'tklvpn_support'
 export const LEGAL_DOCS = {
   terms: {
     label: 'Политика конфиденциальности и правила использования',
-    url: 'https://docs.google.com/document/d/1_r-8cODbZ718IrUV3sL9bupnpPpgSSh1sNI78oE65Ho/edit?usp=sharing',
+    url: 'https://docs.google.com/document/d/1_r-8cODbZ718IrUV3sL9bupnpPpgSSh1sNI78oE65Ho/preview',
   }
 } as const
 

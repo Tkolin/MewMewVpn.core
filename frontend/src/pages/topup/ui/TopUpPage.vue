@@ -21,7 +21,8 @@ const router = useRouter()
 const userStore = useUserStore()
 const topUp = useTopUp()
 
-const providers: PaymentProvider[] = ['stars', 'yoomoney', 'heleket']
+// TODO: temporarily only Stars, other methods hidden
+const providers: PaymentProvider[] = ['stars']
 
 function goBack() {
   router.back()
@@ -33,7 +34,10 @@ async function handlePay() {
     await topUp.processPayment()
     hapticNotification('success')
     router.push('/')
-  } catch {
+  } catch (e) {
+    if (e instanceof Error && e.message === 'Payment cancelled') {
+      return
+    }
     hapticNotification('error')
   } finally {
     hideMainButtonProgress()

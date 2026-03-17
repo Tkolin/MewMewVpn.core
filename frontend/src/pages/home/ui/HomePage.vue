@@ -9,6 +9,7 @@ import { AppCard, AppSheet } from '@/shared/ui'
 import { hapticImpact, hideBackButton } from '@/shared/lib/telegram'
 import { Smartphone, Users, ChevronRight, Wifi, WifiOff } from 'lucide-vue-next'
 import { LEGAL_DOCS } from '@/shared/config/constants'
+import { VERSION_STRING } from '@/shared/config/version'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -122,6 +123,7 @@ function goLegal(type: string) {
           {{ doc.label }}
         </span>
       </div>
+      <span class="home-footer__version">{{ VERSION_STRING }}</span>
     </div>
 
     <AppSheet
@@ -304,6 +306,14 @@ function goLegal(type: string) {
 
 .home-footer__link:active {
   opacity: 0.6;
+}
+
+.home-footer__version {
+  display: block;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--tg-theme-hint-color, #999999);
+  opacity: 0.5;
 }
 
 @keyframes fadeSlideUp {

@@ -7,6 +7,12 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     hapticNotification('success')
     return true
   } catch {
-    return false
+    // Fallback to browser Clipboard API
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      return false
+    }
   }
 }

@@ -6,10 +6,12 @@ import logging
 import uuid
 from decimal import Decimal
 
+import httpx
 from fastapi import APIRouter, HTTPException, status
 
 from api.deps import CurrentUser, SessionDep
 from api.schemas import CreatePaymentRequest, CreatePaymentResponse
+from shared.config import settings
 from shared.models.payment import Payment
 from shared.services.payment_heleket import create_heleket_invoice
 from shared.services.payment_stars import rub_to_stars
@@ -26,9 +28,27 @@ async def create_payment(body: CreatePaymentRequest, user: CurrentUser, session:
 
     if provider == "stars":
         stars_count = rub_to_stars(amount)
-        # For Stars, we return invoice_id — frontend opens Telegram payment via bot
-        # The actual payment is handled by the bot's pre_checkout_query handler
-        return CreatePaymentResponse(invoice_id=str(stars_count))
+        # Create invoice link via Bot API so MiniApp can open it
+        async with httpx.AsyncClient() as client:
+            resp = await client.post(
+                f"https://api.telegram.org/bot{settings.bot_token}/createInvoiceLink",
+                json={
+                    "title": "Пополнение баланса VPN",
+                    "description": f"Пополнение на {amount}₽ ({stars_count} ⭐)",
+                    "payload": f"topup:{amount}",
+                    "currency": "XTR",
+                    "prices": [{"label": "VPN баланс", "amount": stars_count}],
+                },
+            )
+            data = resp.json()
+            if not data.get("ok"):
+                logger.error("Failed to create invoice link: %s", data)
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail="Ошибка создания инвойса",
+                )
+            invoice_url = data["result"]
+        return CreatePaymentResponse(invoice_url=invoice_url)
 
     if provider == "yoomoney":
         label = generate_payment_label(user.id, amount)

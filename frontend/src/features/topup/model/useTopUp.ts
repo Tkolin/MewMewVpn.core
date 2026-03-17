@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue'
 import type { PaymentProvider } from '@/shared/config/constants'
 import { MIN_TOPUP_AMOUNT, MAX_TOPUP_AMOUNT } from '@/shared/config/constants'
-import { openLink } from '@/shared/lib/telegram'
+import { openLink, openInvoice } from '@/shared/lib/telegram'
 import { paymentApi } from '@/entities/payment'
 import { useUserStore } from '@/entities/user'
 
@@ -35,6 +35,16 @@ export function useTopUp() {
         amount: amount.value,
         provider: provider.value,
       })
+
+      if (result.invoice_url) {
+        const status = await openInvoice(result.invoice_url)
+        if (status !== 'paid') {
+          throw new Error('Payment cancelled')
+        }
+        const userStore = useUserStore()
+        await userStore.refresh()
+        return
+      }
 
       if (result.payment_url) {
         openLink(result.payment_url)

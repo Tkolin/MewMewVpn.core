@@ -18,6 +18,7 @@ import {
   onMainButtonClick,
   offMainButtonClick,
   retrieveRawInitData,
+  openInvoice as sdkOpenInvoice,
 } from '@telegram-apps/sdk-vue'
 import { popup } from '@telegram-apps/sdk'
 
@@ -73,6 +74,15 @@ export function switchInlineQuery(query: string, chatTypes?: SwitchInlineQueryCh
   if (sdkSwitchInlineQuery.isAvailable()) {
     sdkSwitchInlineQuery(query, chatTypes)
   }
+}
+
+// — Invoice —
+
+export async function openInvoice(url: string): Promise<string> {
+  if (sdkOpenInvoice.isAvailable()) {
+    return await sdkOpenInvoice(url, 'url')
+  }
+  throw new Error('openInvoice is not available')
 }
 
 // — Back Button —

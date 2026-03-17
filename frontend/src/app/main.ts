@@ -7,7 +7,11 @@ import { router } from './router'
 import './styles/tailwind.css'
 import './styles/global.css'
 
-init()
+try {
+  init()
+} catch {
+  // Outside Telegram — SDK init fails, app works in demo mode
+}
 
 const app = createApp(App)
 

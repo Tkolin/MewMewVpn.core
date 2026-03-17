@@ -6,7 +6,7 @@ __pycache__/
 dist/
 build/
 *.egg
-
+.serena/*
 # Virtual environments
 .venv/
 venv/

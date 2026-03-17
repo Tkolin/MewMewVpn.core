@@ -4,6 +4,7 @@ import { useUserStore } from '@/entities/user'
 import { expandApp, openTelegramLink } from '@/shared/lib/telegram'
 import { AppButton } from '@/shared/ui'
 import { BOT_USERNAME } from '@/shared/config/constants'
+import { isDemo } from '@/shared/lib/demo'
 import { MessageCircle } from 'lucide-vue-next'
 
 const userStore = useUserStore()
@@ -23,8 +24,13 @@ function openBot() {
 </script>
 
 <template>
+  <!-- Demo banner -->
+  <div v-if="isDemo" class="demo-banner">
+    Демо-режим — данные ненастоящие
+  </div>
+
   <!-- User not registered -->
-  <div v-if="userStore.notFound" class="not-registered">
+  <div v-if="!isDemo && userStore.notFound" class="not-registered">
     <div class="not-registered__content">
       <MessageCircle :size="64" class="not-registered__icon" />
       <h1 class="not-registered__title">Добро пожаловать!</h1>
@@ -38,12 +44,12 @@ function openBot() {
   </div>
 
   <!-- Loading -->
-  <div v-else-if="userStore.loading" class="app-loading">
+  <div v-else-if="!isDemo && userStore.loading" class="app-loading">
     <span class="app-loading__spinner" />
   </div>
 
   <!-- Error (non-404) -->
-  <div v-else-if="userStore.error && !userStore.user" class="not-registered">
+  <div v-else-if="!isDemo && userStore.error && !userStore.user" class="not-registered">
     <div class="not-registered__content">
       <p class="not-registered__text">{{ userStore.error }}</p>
       <AppButton variant="primary" @click="userStore.fetchUser().catch(() => {})">
@@ -135,5 +141,17 @@ function openBot() {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+.demo-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  padding: 6px 16px;
+  background: #ff9500;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
 }
 </style>

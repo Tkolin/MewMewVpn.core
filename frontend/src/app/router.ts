@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { isDemo } from '@/shared/lib/demo'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -28,6 +29,6 @@ const routes: RouteRecordRaw[] = [
 ]
 
 export const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(isDemo ? '/demo' : undefined),
   routes,
 })

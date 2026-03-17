@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { HTTPError } from 'ky'
 import type { User, UserConnection } from './types'
 import { userApi } from '../api/userApi'
+import { isDemo, DEMO_USER, DEMO_CONNECTION } from '@/shared/lib/demo'
 
 export const useUserStore = defineStore('user', () => {
   const user = ref<User | null>(null)
@@ -12,6 +13,10 @@ export const useUserStore = defineStore('user', () => {
   const notFound = ref(false)
 
   async function fetchUser() {
+    if (isDemo) {
+      user.value = { ...DEMO_USER }
+      return
+    }
     loading.value = true
     error.value = null
     notFound.value = false
@@ -30,6 +35,10 @@ export const useUserStore = defineStore('user', () => {
   }
 
   async function fetchConnection() {
+    if (isDemo) {
+      connection.value = { ...DEMO_CONNECTION }
+      return
+    }
     try {
       connection.value = await userApi.getConnection()
     } catch (e) {

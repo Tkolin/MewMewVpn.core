@@ -14,7 +14,7 @@ defineProps<{
     <AppCard padding="lg">
       <div class="stat-main">
         <span class="stat-main__value">{{ formatMoneyShort(totalEarned) }}</span>
-        <span class="stat-main__label">Заработано всего</span>
+        <span class="stat-main__label">Начислено на баланс</span>
       </div>
     </AppCard>
 

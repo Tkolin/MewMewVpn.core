@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shared.models.base import async_session_factory
 from shared.models.payment import Payment
 from shared.services.billing import process_successful_payment
+from shared.services.log_bot import log_critical
 from shared.services.payment_heleket import verify_heleket_callback
 from shared.services.payment_yookassa import get_yookassa_payment, verify_yookassa_notification
 
@@ -81,9 +82,10 @@ async def yookassa_webhook(request: Request) -> dict:
 
         except HTTPException:
             raise
-        except Exception:
+        except Exception as exc:
             await session.rollback()
             logger.exception("Error processing YooKassa webhook: id=%s", yookassa_payment_id)
+            await log_critical("webhook/yookassa", exc, extra=f"payment_id={yookassa_payment_id}")
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal error") from None
 
 
@@ -125,7 +127,8 @@ async def heleket_webhook(request: Request) -> dict:
 
         except HTTPException:
             raise
-        except Exception:
+        except Exception as exc:
             await session.rollback()
             logger.exception("Error processing Heleket webhook: order_id=%s", order_id)
+            await log_critical("webhook/heleket", exc, extra=f"order_id={order_id}")
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal error") from None

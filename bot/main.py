@@ -14,11 +14,13 @@ from bot.middlewares.db import DbSessionMiddleware
 from bot.scheduler.jobs import daily_billing_job
 from shared.config import settings
 from shared.models.base import async_session_factory, engine
+from shared.services.log_bot import TelegramLogHandler, close_log_bot
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
+logging.getLogger().addHandler(TelegramLogHandler())
 logger = logging.getLogger(__name__)
 
 
@@ -57,6 +59,7 @@ async def main() -> None:
         scheduler.shutdown()
         await engine.dispose()
         await bot.session.close()
+        await close_log_bot()
         logger.info("Bot stopped")
 
 

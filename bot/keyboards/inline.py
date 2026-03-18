@@ -79,7 +79,7 @@ def admin_user_kb(user_id: int) -> InlineKeyboardMarkup:
             ],
             [
                 InlineKeyboardButton(
-                    text="📝 Изменить реф. %",
+                    text="📝 Изменить реф. бонус",
                     callback_data=AdminCB(action="set_ref_pct", target_id=user_id).pack(),
                 ),
             ],

@@ -45,8 +45,8 @@ async def show_referral(callback: CallbackQuery, session: AsyncSession) -> None:
         f"🤝 Реферальная программа\n\n"
         f"Ваша ссылка:\n`t.me/{bot_username}?start=ref_{telegram_id}`\n\n"
         f"Приглашено: {ref_count} человек\n"
-        f"Заработано всего: {ref_earned}₽\n"
-        f"Бонус за пополнение реферала: {user.referral_reward}₽"
+        f"Начислено на баланс: {ref_earned}₽\n"
+        f"Бонус за приглашённого друга: {user.referral_reward}₽"
     )
 
     from aiogram.types import InlineKeyboardMarkup

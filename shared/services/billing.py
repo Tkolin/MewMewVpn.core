@@ -10,8 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from shared.config import settings
 from shared.models.billing_log import BillingLog
+from shared.models.payment import Payment
 from shared.models.pending_device_removal import PendingDeviceRemoval
 from shared.models.user import User
+from shared.services.log_bot import log_billing_error, log_billing_summary, log_payment
 from shared.services.notifications import (
     notify_last_day,
     notify_low_balance,
@@ -67,11 +69,20 @@ async def run_daily_billing(session: AsyncSession, bot: object) -> BillingResult
                 result.total_amount += amount
             elif bill_status == "insufficient":
                 result.insufficient += 1
-        except Exception:
+        except Exception as exc:
             logger.exception("Billing failed for user_id=%d", user_id)
             result.errors += 1
+            await log_billing_error(user_id, exc)
 
     await session.commit()
+
+    await log_billing_summary(
+        charged=result.charged,
+        insufficient=result.insufficient,
+        errors=result.errors,
+        total_amount=result.total_amount,
+    )
+
     return result
 
 
@@ -245,6 +256,20 @@ async def process_successful_payment(
     user = result.scalar_one()
     user.balance += amount
     await session.flush()
+
+    # Log payment to log bot
+    payment_stmt = select(Payment).where(Payment.id == payment_id)
+    payment_result = await session.execute(payment_stmt)
+    payment_obj = payment_result.scalar_one_or_none()
+    provider = payment_obj.provider if payment_obj else "unknown"
+    await log_payment(
+        user_id=user.id,
+        telegram_id=user.telegram_id,
+        username=user.username,
+        amount=amount,
+        provider=provider,
+        payment_id=payment_id,
+    )
 
     # Restore VPN if needed
     await restore_after_payment(session, bot, user_id)

@@ -52,7 +52,7 @@ async def notify_vpn_restored(bot: Bot, telegram_id: int, device_limit: int) -> 
 async def notify_referral_bonus(bot: Bot, referrer_telegram_id: int, bonus: Decimal) -> None:
     await bot.send_message(
         referrer_telegram_id,
-        f"🎉 Ваш реферал пополнил баланс! Вам +{bonus}₽",
+        f"🎉 По вашей ссылке зарегистрировался друг! Вам +{bonus}₽ на баланс",
     )
 
 

@@ -12,7 +12,6 @@ import {
 import {
   ReferralStatsView,
   ReferralLink,
-  WithdrawButton,
   useReferral,
 } from '@/features/referral'
 import { Share2 } from 'lucide-vue-next'
@@ -73,11 +72,9 @@ onUnmounted(() => {
         Поделиться ссылкой
       </AppButton>
 
-      <WithdrawButton class="referral-section" />
-
       <p class="referral-hint referral-section">
-        Вы получаете {{ stats.reward }}₽ за каждое пополнение вашего реферала.
-        Приглашайте друзей и зарабатывайте!
+        Вы получаете {{ stats.reward }}₽ на баланс за каждого приглашённого друга.
+        Бонус начисляется при регистрации друга по вашей ссылке.
       </p>
     </template>
   </div>
@@ -114,7 +111,6 @@ onUnmounted(() => {
 .referral-section:nth-child(3) { animation-delay: 0.05s; }
 .referral-section:nth-child(4) { animation-delay: 0.1s; }
 .referral-section:nth-child(5) { animation-delay: 0.15s; }
-.referral-section:nth-child(6) { animation-delay: 0.2s; }
 
 .section-title {
   font-size: 17px;

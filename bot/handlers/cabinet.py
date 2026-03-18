@@ -56,7 +56,7 @@ async def show_cabinet(callback: CallbackQuery, session: AsyncSession) -> None:
         f"💸 Расход: {daily_charge}₽/день\n"
         f"📅 Хватит на: {days_left} дней\n"
         f"🤝 Рефералов: {ref_count}\n"
-        f"💎 Заработано на рефералах: {ref_earned}₽"
+        f"💎 Начислено за рефералов: {ref_earned}₽"
     )
 
     await callback.message.edit_text(text, reply_markup=cabinet_kb())  # type: ignore[union-attr]

@@ -15,11 +15,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.routers import payments, referral, user, webhooks
 from shared.config import settings
 from shared.models.base import engine
+from shared.services.log_bot import TelegramLogHandler, close_log_bot
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
+logging.getLogger().addHandler(TelegramLogHandler())
 logger = logging.getLogger(__name__)
 
 # Bot username cache (resolved on startup)
@@ -49,6 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Shutdown
     await engine.dispose()
     await bot.session.close()
+    await close_log_bot()
     logger.info("API stopped")
 
 

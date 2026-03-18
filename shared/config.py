@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     # Frontend
     webapp_url: str = ""
 
+    # Log bot
+    log_bot_token: str = ""
+    log_chat_id: int = 0
+
     # Notifications
     low_balance_threshold: int = 20
 

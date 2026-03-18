@@ -21,8 +21,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const topUp = useTopUp()
 
-// TODO: temporarily only Stars, other methods hidden
-const providers: PaymentProvider[] = ['stars']
+const providers: PaymentProvider[] = ['stars', 'yookassa']
 
 function goBack() {
   router.back()

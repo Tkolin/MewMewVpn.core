@@ -17,7 +17,7 @@ from shared.models.user import User
 from shared.services.billing import process_successful_payment
 from shared.services.payment_heleket import create_heleket_invoice
 from shared.services.payment_stars import send_stars_invoice, stars_to_rub
-from shared.services.payment_yoomoney import create_yoomoney_payment_url, generate_payment_label
+from shared.services.payment_yookassa import create_yookassa_payment
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -33,8 +33,8 @@ async def pay_with_stars(callback: CallbackQuery, callback_data: PaymentMethodCB
     await send_stars_invoice(callback.bot, callback.from_user.id, amount)  # type: ignore[arg-type]
 
 
-@router.callback_query(PaymentMethodCB.filter(F.method == "yoomoney"))
-async def pay_with_yoomoney(callback: CallbackQuery, callback_data: PaymentMethodCB, session: AsyncSession) -> None:
+@router.callback_query(PaymentMethodCB.filter(F.method == "yookassa"))
+async def pay_with_yookassa(callback: CallbackQuery, callback_data: PaymentMethodCB, session: AsyncSession) -> None:
     amount = callback_data.amount
     telegram_id = callback.from_user.id
 
@@ -45,29 +45,35 @@ async def pay_with_yoomoney(callback: CallbackQuery, callback_data: PaymentMetho
         await callback.answer("Пользователь не найден", show_alert=True)
         return
 
-    label = generate_payment_label(user.id, amount)
+    yookassa_id, confirmation_url = await create_yookassa_payment(
+        amount,
+        description=f"Пополнение VPN на {amount}₽",
+        metadata={"user_id": str(user.id)},
+    )
+    if not yookassa_id or not confirmation_url:
+        await callback.answer("Ошибка создания платежа. Попробуйте позже.", show_alert=True)
+        return
 
     payment = Payment(
         user_id=user.id,
         amount=Decimal(str(amount)),
-        provider="yoomoney",
-        provider_payment_id=label,
+        provider="yookassa",
+        provider_payment_id=yookassa_id,
         status="pending",
     )
     session.add(payment)
     await session.flush()
 
-    url = create_yoomoney_payment_url(amount, label)
     from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="💳 Оплатить", url=url)],
+            [InlineKeyboardButton(text="💳 Оплатить", url=confirmation_url)],
             [InlineKeyboardButton(text="◀️ Назад", callback_data="menu:main")],
         ]
     )
     await callback.message.edit_text(  # type: ignore[union-attr]
-        f"💳 Оплата через YooMoney\n\nСумма: {amount}₽\nНажмите кнопку для оплаты:",
+        f"💳 Оплата через ЮKassa\n\nСумма: {amount}₽\nНажмите кнопку для оплаты:",
         reply_markup=kb,
     )
     await callback.answer()

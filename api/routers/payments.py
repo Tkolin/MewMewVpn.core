@@ -15,7 +15,7 @@ from shared.config import settings
 from shared.models.payment import Payment
 from shared.services.payment_heleket import create_heleket_invoice
 from shared.services.payment_stars import rub_to_stars
-from shared.services.payment_yoomoney import create_yoomoney_payment_url, generate_payment_label
+from shared.services.payment_yookassa import create_yookassa_payment
 
 router = APIRouter(prefix="/payments", tags=["payments"])
 logger = logging.getLogger(__name__)
@@ -50,21 +50,29 @@ async def create_payment(body: CreatePaymentRequest, user: CurrentUser, session:
             invoice_url = data["result"]
         return CreatePaymentResponse(invoice_url=invoice_url)
 
-    if provider == "yoomoney":
-        label = generate_payment_label(user.id, amount)
+    if provider == "yookassa":
+        yookassa_id, confirmation_url = await create_yookassa_payment(
+            amount,
+            description=f"Пополнение VPN на {amount}₽",
+            metadata={"user_id": str(user.id)},
+        )
+        if not yookassa_id or not confirmation_url:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Ошибка создания платежа",
+            )
 
         payment = Payment(
             user_id=user.id,
             amount=Decimal(str(amount)),
-            provider="yoomoney",
-            provider_payment_id=label,
+            provider="yookassa",
+            provider_payment_id=yookassa_id,
             status="pending",
         )
         session.add(payment)
         await session.flush()
 
-        url = create_yoomoney_payment_url(amount, label)
-        return CreatePaymentResponse(payment_url=url)
+        return CreatePaymentResponse(payment_url=confirmation_url)
 
     if provider == "heleket":
         order_id = f"vpn_{user.id}_{uuid.uuid4().hex[:8]}"

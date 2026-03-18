@@ -22,8 +22,8 @@ class Settings(BaseSettings):
 
     # Payments
     stars_to_rub_rate: float = 1.5
-    yoomoney_wallet: str = ""
-    yoomoney_secret: str = ""
+    yookassa_shop_id: str = ""
+    yookassa_secret_key: str = ""
     heleket_api_key: str = ""
     heleket_merchant_id: str = ""
     heleket_webhook_url: str = ""

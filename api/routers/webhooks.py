@@ -1,4 +1,4 @@
-"""Payment webhook endpoints: POST /webhook/yoomoney, POST /webhook/heleket."""
+"""Payment webhook endpoints: POST /webhook/yookassa, POST /webhook/heleket."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from shared.models.base import async_session_factory
 from shared.models.payment import Payment
 from shared.services.billing import process_successful_payment
 from shared.services.payment_heleket import verify_heleket_callback
-from shared.services.payment_yoomoney import parse_yoomoney_label, verify_yoomoney_notification
+from shared.services.payment_yookassa import get_yookassa_payment, verify_yookassa_notification
 
 router = APIRouter(prefix="/webhook", tags=["webhooks"])
 logger = logging.getLogger(__name__)
@@ -27,35 +27,46 @@ async def _complete_payment(session: AsyncSession, payment: Payment, bot: object
     await process_successful_payment(session, bot, payment.user_id, payment.amount, payment.id)
 
 
-@router.post("/yoomoney")
-async def yoomoney_webhook(request: Request) -> dict:
-    """YooMoney HTTP notification webhook.
+@router.post("/yookassa")
+async def yookassa_webhook(request: Request) -> dict:
+    """YooKassa webhook notification handler.
 
-    YooMoney sends form-encoded POST with payment details.
+    YooKassa sends JSON POST with payment event details.
+    We verify by checking the event structure and confirming
+    payment status via the YooKassa API.
     """
-    form_data = await request.form()
-    data = {k: str(v) for k, v in form_data.items()}
+    try:
+        data = await request.json()
+    except Exception:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid JSON") from None
 
-    if not verify_yoomoney_notification(data):
-        logger.warning("Invalid YooMoney notification signature")
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid signature")
+    if not verify_yookassa_notification(data):
+        logger.info("YooKassa notification skipped: event=%s", data.get("event", ""))
+        return {"ok": True, "message": "Event ignored"}
 
-    label = data.get("label", "")
-    if not label:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing label")
+    payment_obj = data.get("object", {})
+    yookassa_payment_id = payment_obj.get("id", "")
 
-    parsed = parse_yoomoney_label(label)
-    if not parsed:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid label format")
+    if not yookassa_payment_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Missing payment id")
+
+    # Verify payment status via API (recommended by YooKassa docs)
+    verified = await get_yookassa_payment(yookassa_payment_id)
+    if not verified or verified.get("status") != "succeeded":
+        logger.warning("YooKassa payment not confirmed via API: id=%s", yookassa_payment_id)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Payment not confirmed")
 
     async with async_session_factory() as session:
         try:
-            stmt = select(Payment).where(Payment.provider_payment_id == label, Payment.provider == "yoomoney")
+            stmt = select(Payment).where(
+                Payment.provider_payment_id == yookassa_payment_id,
+                Payment.provider == "yookassa",
+            )
             result = await session.execute(stmt)
             payment = result.scalar_one_or_none()
 
             if not payment:
-                logger.warning("YooMoney payment not found: label=%s", label)
+                logger.warning("YooKassa payment not found: id=%s", yookassa_payment_id)
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found")
 
             if payment.status == "completed":
@@ -65,14 +76,14 @@ async def yoomoney_webhook(request: Request) -> dict:
             await _complete_payment(session, payment, bot)
             await session.commit()
 
-            logger.info("YooMoney payment completed: label=%s, amount=%s", label, payment.amount)
+            logger.info("YooKassa payment completed: id=%s, amount=%s", yookassa_payment_id, payment.amount)
             return {"ok": True}
 
         except HTTPException:
             raise
         except Exception:
             await session.rollback()
-            logger.exception("Error processing YooMoney webhook: label=%s", label)
+            logger.exception("Error processing YooKassa webhook: id=%s", yookassa_payment_id)
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal error") from None
 
 

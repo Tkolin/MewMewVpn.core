@@ -9,7 +9,7 @@ export const MAX_TOPUP_AMOUNT = 100_000
 
 export const PAYMENT_PROVIDERS = {
   stars: { label: 'Telegram Stars', icon: 'Star' },
-  // yoomoney: { label: 'YooMoney', icon: 'CreditCard' },
+  // yookassa: { label: 'ЮKassa', icon: 'CreditCard' },
   // heleket: { label: 'Криптовалюта', icon: 'Bitcoin' },
 } as const
 

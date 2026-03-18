@@ -9,8 +9,8 @@ import os
 # doesn't fail (create_async_engine is lazy — no actual connection).
 os.environ.setdefault("BOT_TOKEN", "123:FAKE_TEST_TOKEN")
 os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://test:test@localhost:5432/testdb")
-os.environ.setdefault("YOOMONEY_SECRET", "test_secret")
-os.environ.setdefault("YOOMONEY_WALLET", "410011111111111")
+os.environ.setdefault("YOOKASSA_SHOP_ID", "1302464")
+os.environ.setdefault("YOOKASSA_SECRET_KEY", "test_secret_key")
 
 from decimal import Decimal
 from unittest.mock import AsyncMock

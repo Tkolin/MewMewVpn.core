@@ -1,10 +1,11 @@
-"""§1.3 Stars conversion + §1.4 YooMoney verification + §1.5 Heleket verification."""
+"""§1.3 Stars conversion + §1.4 YooKassa verification + §1.5 Heleket verification."""
 
 from __future__ import annotations
 
-import hashlib
 from decimal import Decimal
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
+
+import pytest
 
 
 class TestStarsConversion:
@@ -21,54 +22,97 @@ class TestStarsConversion:
             assert result == Decimal("150.0")
 
 
-class TestYooMoneyVerification:
-    """§1.4 — verify_yoomoney_notification."""
+class TestYooKassaVerification:
+    """§1.4 — verify_yookassa_notification."""
 
-    def test_valid_hmac_signature(self):
-        """Construct a valid SHA1 payload and verify → True."""
-        secret = "test_secret_key"
+    def test_valid_succeeded_event(self):
+        """payment.succeeded event with status=succeeded → True."""
+        from shared.services.payment_yookassa import verify_yookassa_notification
 
         data = {
-            "notification_type": "p2p-incoming",
-            "operation_id": "123456",
-            "amount": "100.00",
-            "currency": "643",
-            "datetime": "2024-01-01T00:00:00.000+03:00",
-            "sender": "41001234567890",
-            "codepro": "false",
-            "label": "vpn_1_100_abcd1234",
+            "event": "payment.succeeded",
+            "object": {
+                "id": "2a5b6c7d-0001-0002-0003-000000000001",
+                "status": "succeeded",
+                "amount": {"value": "100.00", "currency": "RUB"},
+            },
         }
+        assert verify_yookassa_notification(data) is True
 
-        # Build the expected hash
-        check_fields = [
-            data["notification_type"],
-            data["operation_id"],
-            data["amount"],
-            data["currency"],
-            data["datetime"],
-            data["sender"],
-            data["codepro"],
-            secret,
-            data["label"],
-        ]
-        check_string = "&".join(check_fields)
-        expected_hash = hashlib.sha1(check_string.encode()).hexdigest()
-        data["sha1_hash"] = expected_hash
+    def test_wrong_event_type(self):
+        """payment.waiting_for_capture event → False."""
+        from shared.services.payment_yookassa import verify_yookassa_notification
 
-        with patch("shared.services.payment_yoomoney.settings") as mock_settings:
-            mock_settings.yoomoney_secret = secret
+        data = {
+            "event": "payment.waiting_for_capture",
+            "object": {"id": "test", "status": "waiting_for_capture"},
+        }
+        assert verify_yookassa_notification(data) is False
 
-            from shared.services.payment_yoomoney import verify_yoomoney_notification
+    def test_wrong_status(self):
+        """payment.succeeded event but status != succeeded → False."""
+        from shared.services.payment_yookassa import verify_yookassa_notification
 
-            assert verify_yoomoney_notification(data) is True
+        data = {
+            "event": "payment.succeeded",
+            "object": {"id": "test", "status": "canceled"},
+        }
+        assert verify_yookassa_notification(data) is False
 
-    def test_label_roundtrip(self):
-        """generate_payment_label → parse_yoomoney_label roundtrip."""
-        from shared.services.payment_yoomoney import generate_payment_label, parse_yoomoney_label
+    def test_empty_data(self):
+        """Empty dict → False."""
+        from shared.services.payment_yookassa import verify_yookassa_notification
 
-        label = generate_payment_label(42, 100)
-        parsed = parse_yoomoney_label(label)
-        assert parsed == (42, 100)
+        assert verify_yookassa_notification({}) is False
+
+
+class TestYooKassaCreatePayment:
+    """§1.4 — create_yookassa_payment."""
+
+    @pytest.mark.asyncio
+    async def test_create_payment_success(self):
+        """Successful API call returns (payment_id, confirmation_url)."""
+        from unittest.mock import MagicMock
+
+        mock_response = MagicMock()
+        mock_response.json.return_value = {
+            "id": "2a5b6c7d-0001-0002-0003-000000000001",
+            "status": "pending",
+            "confirmation": {
+                "type": "redirect",
+                "confirmation_url": "https://yoomoney.ru/checkout/payments/v2/contract?orderId=test",
+            },
+        }
+        mock_response.raise_for_status = MagicMock()
+
+        with patch("shared.services.payment_yookassa.httpx.AsyncClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.post.return_value = mock_response
+            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_client.__aexit__ = AsyncMock(return_value=False)
+            mock_client_cls.return_value = mock_client
+
+            from shared.services.payment_yookassa import create_yookassa_payment
+
+            payment_id, url = await create_yookassa_payment(100)
+            assert payment_id == "2a5b6c7d-0001-0002-0003-000000000001"
+            assert "yoomoney.ru" in url
+
+    @pytest.mark.asyncio
+    async def test_create_payment_failure(self):
+        """API error returns (None, None)."""
+        with patch("shared.services.payment_yookassa.httpx.AsyncClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.post.side_effect = Exception("Connection error")
+            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_client.__aexit__ = AsyncMock(return_value=False)
+            mock_client_cls.return_value = mock_client
+
+            from shared.services.payment_yookassa import create_yookassa_payment
+
+            payment_id, url = await create_yookassa_payment(100)
+            assert payment_id is None
+            assert url is None
 
 
 class TestHeleketVerification:

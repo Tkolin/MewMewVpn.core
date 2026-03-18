@@ -75,7 +75,7 @@ class TestPaymentProcessing:
         payment = Payment(
             user_id=sample_user.id,
             amount=Decimal("100"),
-            provider="yoomoney",
+            provider="yookassa",
             status="completed",
         )
         session.add(payment)

@@ -51,7 +51,7 @@ class VpnStatusResponse(BaseModel):
 
 class CreatePaymentRequest(BaseModel):
     amount: int = Field(ge=10, le=100000)
-    provider: str  # "stars" | "yoomoney" | "heleket"
+    provider: str  # "stars" | "yookassa" | "heleket"
 
 
 class CreatePaymentResponse(BaseModel):

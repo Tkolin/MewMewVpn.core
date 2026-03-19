@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     default_squad_uuid: str = ""
 
     # Payments
-    stars_to_rub_rate: float = 1.5
+    stars_to_rub_rate: float = 1.0
     yookassa_shop_id: str = ""
     yookassa_secret_key: str = ""
     heleket_api_key: str = ""

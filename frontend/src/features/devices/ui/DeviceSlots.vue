@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   Plus,
   Smartphone,
@@ -30,6 +31,7 @@ const emit = defineEmits<{
   refresh: []
 }>()
 
+const router = useRouter()
 const expandedHwid = ref<string | null>(null)
 
 const platformIcons: Record<string, typeof Smartphone> = {
@@ -79,6 +81,11 @@ function handleCancelPending() {
 function handleRefresh() {
   hapticImpact('light')
   emit('refresh')
+}
+
+function goInstall() {
+  hapticImpact('medium')
+  router.push('/install')
 }
 </script>
 
@@ -167,14 +174,24 @@ function handleRefresh() {
           <span class="device-card__date">После подключения будет получена информация</span>
         </div>
       </div>
-      <div class="device-card__empty-actions">
-        <button class="device-action device-action--refresh" :disabled="loading" @click="handleRefresh">
+      <div class="device-card__empty-actions device-card__empty-actions--col">
+        <button class="device-action device-action--install" @click="goInstall">
+          <Plus :size="14" />
+          Подключить
+        </button>
+        <div v-if="devices.length > 0" class="device-card__empty-actions-row">
+          <button class="device-action device-action--refresh" :disabled="loading" @click="handleRefresh">
+            <RefreshCw :size="14" :class="{ spinning: loading }" />
+            Обновить список
+          </button>
+          <button class="device-action device-action--cancel" :disabled="loading" @click="handleCancelPending">
+            <X :size="14" />
+            Отменить (+5 ₽)
+          </button>
+        </div>
+        <button v-else class="device-action device-action--refresh" :disabled="loading" @click="handleRefresh">
           <RefreshCw :size="14" :class="{ spinning: loading }" />
           Обновить список
-        </button>
-        <button class="device-action device-action--cancel" :disabled="loading" @click="handleCancelPending">
-          <X :size="14" />
-          Отменить (+5 ₽)
         </button>
       </div>
     </div>
@@ -357,6 +374,15 @@ function handleRefresh() {
   padding: 0 16px 14px;
 }
 
+.device-card__empty-actions--col {
+  flex-direction: column;
+}
+
+.device-card__empty-actions-row {
+  display: flex;
+  gap: 8px;
+}
+
 .device-action {
   display: flex;
   align-items: center;
@@ -402,6 +428,11 @@ function handleRefresh() {
   background: rgba(255, 59, 48, 0.12);
   color: #ff3b30;
   flex: 1;
+}
+
+.device-action--install {
+  background: var(--tg-theme-button-color, #2678b6);
+  color: var(--tg-theme-button-text-color, #ffffff);
 }
 
 @keyframes spin {

@@ -1,15 +1,22 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Platform } from '@/shared/config/constants'
 import { AppButton } from '@/shared/ui'
-import { showBackButton, onBackButtonClick, offBackButtonClick } from '@/shared/lib/telegram'
+import { showBackButton, onBackButtonClick, offBackButtonClick, hapticImpact, hapticNotification } from '@/shared/lib/telegram'
+import { copyToClipboard } from '@/shared/lib/clipboard'
 import { DeviceSelector } from '@/features/install'
+import { useUserStore } from '@/entities/user'
 import { detectPlatform } from '../model/useDeviceDetect'
+import { Copy, Check } from 'lucide-vue-next'
 
 const router = useRouter()
+const userStore = useUserStore()
 const detected = detectPlatform()
 const selectedPlatform = ref<Platform>(detected)
+const copied = ref(false)
+
+const subscriptionUrl = computed(() => userStore.connection?.subscription_url || '')
 
 function goBack() {
   router.back()
@@ -18,6 +25,9 @@ function goBack() {
 onMounted(() => {
   showBackButton()
   onBackButtonClick(goBack)
+  if (!userStore.connection) {
+    userStore.fetchConnection()
+  }
 })
 
 onUnmounted(() => {
@@ -29,6 +39,17 @@ function goNext() {
     path: '/install/steps',
     query: { platform: selectedPlatform.value },
   })
+}
+
+async function copyLink() {
+  if (!subscriptionUrl.value) return
+  hapticImpact('medium')
+  const ok = await copyToClipboard(subscriptionUrl.value)
+  if (ok) {
+    copied.value = true
+    hapticNotification('success')
+    setTimeout(() => { copied.value = false }, 2000)
+  }
 }
 </script>
 
@@ -43,6 +64,16 @@ function goNext() {
       v-model="selectedPlatform"
       :detected="detected"
     />
+
+    <div v-if="subscriptionUrl" class="install-page__copy-section">
+      <p class="install-page__copy-hint">
+        Если вы знаете, как настроить Hiddify, можете сразу скопировать ссылку для подключения:
+      </p>
+      <button class="install-page__copy-btn" @click="copyLink">
+        <component :is="copied ? Check : Copy" :size="16" />
+        {{ copied ? 'Скопировано!' : 'Скопировать ссылку' }}
+      </button>
+    </div>
 
     <div class="install-page__footer">
       <AppButton variant="primary" size="lg" @click="goNext">
@@ -77,6 +108,43 @@ function goNext() {
   font-size: 15px;
   color: var(--tg-theme-hint-color, #999999);
   margin: 0;
+}
+
+.install-page__copy-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+  border-radius: 14px;
+}
+
+.install-page__copy-hint {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--tg-theme-hint-color, #999999);
+  margin: 0;
+}
+
+.install-page__copy-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--tg-theme-button-color, #2678b6);
+  color: var(--tg-theme-button-text-color, #ffffff);
+  transition: transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.install-page__copy-btn:active {
+  transform: scale(0.97);
 }
 
 .install-page__footer {

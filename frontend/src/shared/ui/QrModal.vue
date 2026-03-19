@@ -1,13 +1,23 @@
 <script setup lang="ts">
-import QrcodeVue from 'qrcode.vue'
-import AppSheet from './AppSheet.vue'
+import { detectPlatform } from '@/pages/install/model/useDeviceDetect';
+import QrcodeVue from 'qrcode.vue';
+import { computed } from 'vue';
+import { INSTALL_LINKS } from '../config/constants';
+import { hapticImpact, openLink } from '../lib/telegram';
+import AppSheet from './AppSheet.vue';
 
 defineProps<{
   open: boolean
   value: string
   title?: string
 }>()
+const platform = detectPlatform()
+const hiddifyLink = computed(() => INSTALL_LINKS[platform])
 
+function openHiddify() {
+  hapticImpact('light')
+  openLink(hiddifyLink.value.store)
+}
 const emit = defineEmits<{
   close: []
 }>()
@@ -19,7 +29,11 @@ const emit = defineEmits<{
       <div class="qr-modal__code">
         <QrcodeVue :value="value" :size="220" level="M" render-as="svg" />
       </div>
-      <p class="qr-modal__hint">Отсканируйте QR-код камерой<br>или в приложении Hiddify</p>
+      <p class="qr-modal__hint">Отсканируйте QR-код камерой<br> в приложении
+         <a href="#" class="action-buttons__hiddify-link" @click.prevent="openHiddify">
+        Hiddify
+      </a>
+        </p>
     </div>
   </AppSheet>
 </template>

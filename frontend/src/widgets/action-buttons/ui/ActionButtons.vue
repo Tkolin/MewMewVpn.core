@@ -1,19 +1,20 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { useUserStore } from '@/entities/user'
-import { AppButton, AppSheet, QrModal } from '@/shared/ui'
+import { detectPlatform } from '@/pages/install/model/useDeviceDetect'
+import { INSTALL_LINKS } from '@/shared/config/constants'
 import { copyToClipboard } from '@/shared/lib/clipboard'
 import { hapticImpact, hapticNotification, openLink } from '@/shared/lib/telegram'
-import { Download, Wallet, Copy, Check, QrCode } from 'lucide-vue-next'
-import { INSTALL_LINKS } from '@/shared/config/constants'
-import { detectPlatform } from '@/pages/install/model/useDeviceDetect'
+import { AppButton, AppSheet, QrModal } from '@/shared/ui'
+import { Check, Copy, Download, QrCode, Wallet } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 const router = useRouter()
 const userStore = useUserStore()
 const copied = ref(false)
 const showKeyModal = ref(false)
 const showQrModal = ref(false)
+const showHiddifyModal = ref(false)
 const copyAttempts = ref(0)
 
 function goInstall() {
@@ -47,6 +48,7 @@ async function handleCopyKey() {
   if (ok) {
     copied.value = true
     copyAttempts.value = 0
+    showHiddifyModal.value = true
     setTimeout(() => { copied.value = false }, 2000)
   } else {
     openKeyModal()
@@ -97,12 +99,14 @@ function openHiddify() {
       @close="showQrModal = false"
     />
 
-    <p class="action-buttons__hiddify-hint">
-      Вставьте ключ в приложение
-      <a href="#" class="action-buttons__hiddify-link" @click.prevent="openHiddify">
-        Hiddify
-      </a>
-    </p>
+    <AppSheet :open="showHiddifyModal" title="Ключ скопирован!" @close="showHiddifyModal = false">
+      <div class="hiddify-modal">
+        <p class="hiddify-modal__hint">Вставьте ключ в приложение Hiddify</p>
+        <AppButton variant="primary" size="lg" @click="openHiddify">
+          Открыть Hiddify
+        </AppButton>
+      </div>
+    </AppSheet>
 
     <AppButton variant="secondary" size="lg" @click="goInstall">
       <Download :size="20" />
@@ -151,16 +155,19 @@ function openHiddify() {
   transform: scale(0.95);
 }
 
-.action-buttons__hiddify-hint {
-  font-size: 13px;
+.hiddify-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+}
+
+.hiddify-modal__hint {
+  font-size: 15px;
   color: var(--tg-theme-hint-color, #999999);
   text-align: center;
   margin: 0;
-}
-
-.action-buttons__hiddify-link {
-  color: var(--tg-theme-link-color, #2678b6);
-  text-decoration: underline;
 }
 
 .key-modal-hint {

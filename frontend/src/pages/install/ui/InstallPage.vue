@@ -2,8 +2,9 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Platform } from '@/shared/config/constants'
-import { AppButton, QrModal } from '@/shared/ui'
-import { showBackButton, onBackButtonClick, offBackButtonClick, hapticImpact, hapticNotification } from '@/shared/lib/telegram'
+import { INSTALL_LINKS } from '@/shared/config/constants'
+import { AppButton, AppSheet, QrModal } from '@/shared/ui'
+import { showBackButton, onBackButtonClick, offBackButtonClick, hapticImpact, hapticNotification, openLink } from '@/shared/lib/telegram'
 import { copyToClipboard } from '@/shared/lib/clipboard'
 import { DeviceSelector } from '@/features/install'
 import { useUserStore } from '@/entities/user'
@@ -16,6 +17,9 @@ const detected = detectPlatform()
 const selectedPlatform = ref<Platform>(detected)
 const copied = ref(false)
 const showQrModal = ref(false)
+const showHiddifyModal = ref(false)
+
+const hiddifyLink = computed(() => INSTALL_LINKS[detected])
 
 const subscriptionUrl = computed(() => userStore.connection?.subscription_url || '')
 
@@ -49,8 +53,14 @@ async function copyLink() {
   if (ok) {
     copied.value = true
     hapticNotification('success')
+    showHiddifyModal.value = true
     setTimeout(() => { copied.value = false }, 2000)
   }
+}
+
+function openHiddify() {
+  hapticImpact('light')
+  openLink(hiddifyLink.value.store)
 }
 </script>
 
@@ -87,6 +97,15 @@ async function copyLink() {
       title="QR-код ключа"
       @close="showQrModal = false"
     />
+
+    <AppSheet :open="showHiddifyModal" title="Ключ скопирован!" @close="showHiddifyModal = false">
+      <div class="hiddify-modal">
+        <p class="hiddify-modal__hint">Вставьте ключ в приложение Hiddify</p>
+        <AppButton variant="primary" size="lg" @click="openHiddify">
+          Открыть Hiddify
+        </AppButton>
+      </div>
+    </AppSheet>
 
     <div class="install-page__footer">
       <AppButton variant="primary" size="lg" @click="goNext">
@@ -188,6 +207,21 @@ async function copyLink() {
 .install-page__footer {
   margin-top: auto;
   padding-bottom: 16px;
+}
+
+.hiddify-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+}
+
+.hiddify-modal__hint {
+  font-size: 15px;
+  color: var(--tg-theme-hint-color, #999999);
+  text-align: center;
+  margin: 0;
 }
 
 @keyframes fadeSlideUp {

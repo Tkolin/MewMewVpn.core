@@ -75,7 +75,7 @@ async def show_connection(callback: CallbackQuery, session: AsyncSession) -> Non
             qr_bytes = generate_qr_bytes(full_sub_url)
             await callback.message.answer_photo(  # type: ignore[union-attr]
                 BufferedInputFile(qr_bytes, filename="vpn_qr.png"),
-                caption="QR-код для подключения",
+                caption="QR-код для подключения\nОтсканируйте в приложении Hiddify",
             )
         except Exception:
             logger.warning("Failed to generate QR code for user %d", user.id)

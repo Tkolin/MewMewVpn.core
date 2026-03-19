@@ -19,7 +19,7 @@ const emit = defineEmits<{
       <div class="qr-modal__code">
         <QrcodeVue :value="value" :size="220" level="M" render-as="svg" />
       </div>
-      <p class="qr-modal__hint">Отсканируйте QR-код камерой или приложением</p>
+      <p class="qr-modal__hint">Отсканируйте QR-код камерой<br>или в приложении Hiddify</p>
     </div>
   </AppSheet>
 </template>

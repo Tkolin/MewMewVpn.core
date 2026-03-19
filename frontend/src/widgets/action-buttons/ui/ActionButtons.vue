@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/entities/user'
 import { AppButton, AppSheet, QrModal } from '@/shared/ui'
 import { copyToClipboard } from '@/shared/lib/clipboard'
-import { hapticImpact, hapticNotification } from '@/shared/lib/telegram'
+import { hapticImpact, hapticNotification, openLink } from '@/shared/lib/telegram'
 import { Download, Wallet, Copy, Check, QrCode } from 'lucide-vue-next'
+import { INSTALL_LINKS } from '@/shared/config/constants'
+import { detectPlatform } from '@/pages/install/model/useDeviceDetect'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -55,6 +57,14 @@ function selectAll(event: Event) {
   const el = event.target as HTMLTextAreaElement
   el.select()
 }
+
+const platform = detectPlatform()
+const hiddifyLink = computed(() => INSTALL_LINKS[platform])
+
+function openHiddify() {
+  hapticImpact('light')
+  openLink(hiddifyLink.value.store)
+}
 </script>
 
 <template>
@@ -86,6 +96,14 @@ function selectAll(event: Event) {
       title="QR-код ключа"
       @close="showQrModal = false"
     />
+
+    <p class="action-buttons__hiddify-hint">
+      Вставьте ключ в приложение
+      <a href="#" class="action-buttons__hiddify-link" @click.prevent="openHiddify">
+        Hiddify
+      </a>
+    </p>
+
     <AppButton variant="secondary" size="lg" @click="goInstall">
       <Download :size="20" />
       Установить
@@ -131,6 +149,18 @@ function selectAll(event: Event) {
 
 .action-buttons__qr-btn:active {
   transform: scale(0.95);
+}
+
+.action-buttons__hiddify-hint {
+  font-size: 13px;
+  color: var(--tg-theme-hint-color, #999999);
+  text-align: center;
+  margin: 0;
+}
+
+.action-buttons__hiddify-link {
+  color: var(--tg-theme-link-color, #2678b6);
+  text-decoration: underline;
 }
 
 .key-modal-hint {

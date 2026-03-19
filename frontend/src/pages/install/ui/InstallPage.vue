@@ -2,19 +2,20 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Platform } from '@/shared/config/constants'
-import { AppButton } from '@/shared/ui'
+import { AppButton, QrModal } from '@/shared/ui'
 import { showBackButton, onBackButtonClick, offBackButtonClick, hapticImpact, hapticNotification } from '@/shared/lib/telegram'
 import { copyToClipboard } from '@/shared/lib/clipboard'
 import { DeviceSelector } from '@/features/install'
 import { useUserStore } from '@/entities/user'
 import { detectPlatform } from '../model/useDeviceDetect'
-import { Copy, Check } from 'lucide-vue-next'
+import { Copy, Check, QrCode } from 'lucide-vue-next'
 
 const router = useRouter()
 const userStore = useUserStore()
 const detected = detectPlatform()
 const selectedPlatform = ref<Platform>(detected)
 const copied = ref(false)
+const showQrModal = ref(false)
 
 const subscriptionUrl = computed(() => userStore.connection?.subscription_url || '')
 
@@ -69,11 +70,23 @@ async function copyLink() {
       <p class="install-page__copy-hint">
         Если вы знаете, как настроить Hiddify, можете сразу скопировать ссылку для подключения:
       </p>
-      <button class="install-page__copy-btn" @click="copyLink">
-        <component :is="copied ? Check : Copy" :size="16" />
-        {{ copied ? 'Скопировано!' : 'Скопировать ссылку' }}
-      </button>
+      <div class="install-page__copy-row">
+        <button class="install-page__copy-btn" @click="copyLink">
+          <component :is="copied ? Check : Copy" :size="16" />
+          {{ copied ? 'Скопировано!' : 'Скопировать ссылку' }}
+        </button>
+        <button class="install-page__qr-btn" @click="showQrModal = true">
+          <QrCode :size="18" />
+        </button>
+      </div>
     </div>
+
+    <QrModal
+      :open="showQrModal"
+      :value="subscriptionUrl"
+      title="QR-код ключа"
+      @close="showQrModal = false"
+    />
 
     <div class="install-page__footer">
       <AppButton variant="primary" size="lg" @click="goNext">
@@ -126,11 +139,17 @@ async function copyLink() {
   margin: 0;
 }
 
+.install-page__copy-row {
+  display: flex;
+  gap: 8px;
+}
+
 .install-page__copy-btn {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  flex: 1;
   padding: 10px 16px;
   border: none;
   border-radius: 10px;
@@ -145,6 +164,25 @@ async function copyLink() {
 
 .install-page__copy-btn:active {
   transform: scale(0.97);
+}
+
+.install-page__qr-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 10px;
+  background: var(--tg-theme-button-color, #2678b6);
+  color: var(--tg-theme-button-text-color, #ffffff);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.install-page__qr-btn:active {
+  transform: scale(0.95);
 }
 
 .install-page__footer {

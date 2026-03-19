@@ -174,25 +174,22 @@ function goInstall() {
           <span class="device-card__date">После подключения будет получена информация</span>
         </div>
       </div>
-      <div class="device-card__empty-actions device-card__empty-actions--col">
-        <button class="device-action device-action--install" @click="goInstall">
-          <Plus :size="14" />
-          Подключить
-        </button>
-        <div v-if="devices.length > 0" class="device-card__empty-actions-row">
-          <button class="device-action device-action--refresh" :disabled="loading" @click="handleRefresh">
-            <RefreshCw :size="14" :class="{ spinning: loading }" />
-            Обновить список
+      <div class="device-card__empty-actions">
+        <div class="device-card__empty-actions-row">
+          <button class="device-action device-action--install" @click="goInstall">
+            <Plus :size="14" />
+            Подключить
           </button>
-          <button class="device-action device-action--cancel" :disabled="loading" @click="handleCancelPending">
+          <button
+            v-if="devices.length > 0"
+            class="device-action device-action--cancel"
+            :disabled="loading"
+            @click="handleCancelPending"
+          >
             <X :size="14" />
             Отменить (+5 ₽)
           </button>
         </div>
-        <button v-else class="device-action device-action--refresh" :disabled="loading" @click="handleRefresh">
-          <RefreshCw :size="14" :class="{ spinning: loading }" />
-          Обновить список
-        </button>
       </div>
     </div>
 
@@ -205,6 +202,17 @@ function goInstall() {
     >
       <Plus :size="24" class="device-card__icon device-card__icon--add" />
       <span class="device-card__model device-card__model--add">Добавить устройство</span>
+    </button>
+
+    <!-- Refresh button at the bottom -->
+    <button
+      v-if="devices.length > 0 || pendingSlot"
+      class="device-action device-action--refresh-bottom"
+      :disabled="loading"
+      @click="handleRefresh"
+    >
+      <RefreshCw :size="14" :class="{ spinning: loading }" />
+      Обновить список
     </button>
   </div>
 </template>
@@ -370,12 +378,9 @@ function goInstall() {
 
 .device-card__empty-actions {
   display: flex;
+  flex-direction: column;
   gap: 8px;
   padding: 0 16px 14px;
-}
-
-.device-card__empty-actions--col {
-  flex-direction: column;
 }
 
 .device-card__empty-actions-row {
@@ -433,6 +438,12 @@ function goInstall() {
 .device-action--install {
   background: var(--tg-theme-button-color, #2678b6);
   color: var(--tg-theme-button-text-color, #ffffff);
+  flex: 1;
+}
+
+.device-action--refresh-bottom {
+  background: transparent;
+  color: var(--tg-theme-hint-color, #999999);
 }
 
 @keyframes spin {

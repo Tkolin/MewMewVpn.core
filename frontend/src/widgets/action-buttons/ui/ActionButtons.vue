@@ -2,15 +2,16 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/entities/user'
-import { AppButton, AppSheet } from '@/shared/ui'
+import { AppButton, AppSheet, QrModal } from '@/shared/ui'
 import { copyToClipboard } from '@/shared/lib/clipboard'
 import { hapticImpact, hapticNotification } from '@/shared/lib/telegram'
-import { Download, Wallet, Copy, Check } from 'lucide-vue-next'
+import { Download, Wallet, Copy, Check, QrCode } from 'lucide-vue-next'
 
 const router = useRouter()
 const userStore = useUserStore()
 const copied = ref(false)
 const showKeyModal = ref(false)
+const showQrModal = ref(false)
 const copyAttempts = ref(0)
 
 function goInstall() {
@@ -58,10 +59,15 @@ function selectAll(event: Event) {
 
 <template>
   <div class="action-buttons">
-    <AppButton variant="secondary" size="lg" @click="handleCopyKey">
-      <component :is="copied ? Check : Copy" :size="20" />
-      {{ copied ? 'Скопировано!' : 'Скопировать ключ' }}
-    </AppButton>
+    <div class="action-buttons__copy-row">
+      <AppButton variant="secondary" size="lg" @click="handleCopyKey">
+        <component :is="copied ? Check : Copy" :size="20" />
+        {{ copied ? 'Скопировано!' : 'Скопировать ключ' }}
+      </AppButton>
+      <button class="action-buttons__qr-btn" @click="showQrModal = true">
+        <QrCode :size="22" />
+      </button>
+    </div>
 
     <AppSheet :open="showKeyModal" title="Ключ подписки" @close="showKeyModal = false">
       <p class="key-modal-hint">Выделите и скопируйте ключ вручную:</p>
@@ -73,6 +79,13 @@ function selectAll(event: Event) {
         @click="selectAll"
       />
     </AppSheet>
+
+    <QrModal
+      :open="showQrModal"
+      :value="userStore.connection?.subscription_url || ''"
+      title="QR-код ключа"
+      @close="showQrModal = false"
+    />
     <AppButton variant="secondary" size="lg" @click="goInstall">
       <Download :size="20" />
       Установить
@@ -89,6 +102,35 @@ function selectAll(event: Event) {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.action-buttons__copy-row {
+  display: flex;
+  gap: 8px;
+}
+
+.action-buttons__copy-row .app-button {
+  flex: 1;
+  min-width: 0;
+}
+
+.action-buttons__qr-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--tg-theme-button-color, #2678b6);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--tg-theme-button-color, #2678b6);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.action-buttons__qr-btn:active {
+  transform: scale(0.95);
 }
 
 .key-modal-hint {

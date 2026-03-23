@@ -20,11 +20,13 @@ from api.schemas import (
 from shared.config import settings
 from shared.models.pending_device_removal import PendingDeviceRemoval
 from shared.models.user import User
+from shared.services.billing import calc_expire_at
 from shared.services.remnawave import (
     build_subscription_url,
     get_user_by_uuid,
     get_user_devices,
     update_device_limit,
+    update_user_expire,
 )
 
 router = APIRouter(prefix="/user", tags=["user"])
@@ -215,6 +217,15 @@ async def add_device(user: CurrentUser, session: SessionDep) -> dict:
 
     user.balance -= price
     await session.flush()
+
+    # Recalculate expire_at with new device count
+    daily_charge = Decimal(str(new_limit)) * price
+    new_expire = calc_expire_at(user.balance, daily_charge)
+    try:
+        await update_user_expire(user.remnawave_uuid, new_expire)
+    except Exception:
+        logger.exception("Failed to update expire_at after add-device for user %d", user.id)
+
     return {"ok": True, "device_limit": new_limit}
 
 
@@ -309,6 +320,15 @@ async def cancel_pending_device(user: CurrentUser, session: SessionDep) -> dict:
     # Refund
     user.balance += Decimal(str(settings.device_price_per_day))
     await session.flush()
+
+    # Recalculate expire_at with reduced device count
+    price = Decimal(str(settings.device_price_per_day))
+    daily_charge = Decimal(str(new_limit)) * price
+    new_expire = calc_expire_at(user.balance, daily_charge)
+    try:
+        await update_user_expire(user.remnawave_uuid, new_expire)
+    except Exception:
+        logger.exception("Failed to update expire_at after cancel-pending for user %d", user.id)
 
     return {"ok": True, "device_limit": new_limit}
 

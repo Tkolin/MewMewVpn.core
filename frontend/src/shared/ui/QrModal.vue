@@ -2,7 +2,7 @@
 import { detectPlatform } from '@/pages/install/model/useDeviceDetect';
 import QrcodeVue from 'qrcode.vue';
 import { computed } from 'vue';
-import { INSTALL_LINKS } from '../config/constants';
+import { PLATFORM_CONFIGS } from '../config/constants';
 import { hapticImpact, openLink } from '../lib/telegram';
 import AppSheet from './AppSheet.vue';
 
@@ -11,13 +11,18 @@ defineProps<{
   value: string
   title?: string
 }>()
-const platform = detectPlatform()
-const hiddifyLink = computed(() => INSTALL_LINKS[platform])
 
-function openHiddify() {
+const platform = detectPlatform()
+const platformConfig = computed(() => PLATFORM_CONFIGS[platform])
+
+function openAppStore() {
   hapticImpact('light')
-  openLink(hiddifyLink.value.store)
+  const firstLink = platformConfig.value.install.links[0]
+  if (firstLink) {
+    openLink(firstLink.url)
+  }
 }
+
 const emit = defineEmits<{
   close: []
 }>()
@@ -30,10 +35,10 @@ const emit = defineEmits<{
         <QrcodeVue :value="value" :size="220" level="M" render-as="svg" />
       </div>
       <p class="qr-modal__hint">Отсканируйте QR-код камерой<br> в приложении
-         <a href="#" class="action-buttons__hiddify-link" @click.prevent="openHiddify">
-        Hiddify
-      </a>
-        </p>
+         <a href="#" class="qr-modal__app-link" @click.prevent="openAppStore">
+          {{ platformConfig.app }}
+        </a>
+      </p>
     </div>
   </AppSheet>
 </template>
@@ -61,5 +66,10 @@ const emit = defineEmits<{
   color: var(--tg-theme-hint-color, #999999);
   text-align: center;
   margin: 0;
+}
+
+.qr-modal__app-link {
+  color: var(--tg-theme-link-color, #2678b6);
+  text-decoration: none;
 }
 </style>

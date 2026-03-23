@@ -15,6 +15,7 @@ from bot.keyboards.inline import MenuCB, main_menu_kb
 from shared.config import settings
 from shared.models.referral import ReferralReward
 from shared.models.user import User
+from shared.services.billing import calc_expire_at
 from shared.services.notifications import notify_referral_bonus
 from shared.services.remnawave import create_vpn_user
 
@@ -92,11 +93,14 @@ async def cmd_start(message: Message, session: AsyncSession) -> None:
         suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=3))
         rw_username = f"tg{telegram_id}_{suffix}"
         try:
+            price = Decimal(str(settings.device_price_per_day))
+            initial_expire = calc_expire_at(user.balance, price)
             rw_uuid, short_uuid, _sub_url = await create_vpn_user(
                 rw_username,
                 hwid_device_limit=1,
                 telegram_id=telegram_id,
                 tg_username=message.from_user.username,  # type: ignore[union-attr]
+                expire_at=initial_expire,
             )
             user.remnawave_username = rw_username
             user.remnawave_uuid = str(rw_uuid)

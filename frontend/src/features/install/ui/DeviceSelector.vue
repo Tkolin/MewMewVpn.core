@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { hapticSelection } from '@/shared/lib/telegram'
 import type { Platform } from '@/shared/config/constants'
+import { PLATFORM_CONFIGS } from '@/shared/config/constants'
 
 defineProps<{
   modelValue: Platform
@@ -11,13 +12,11 @@ const emit = defineEmits<{
   'update:modelValue': [value: Platform]
 }>()
 
-const platforms: { key: Platform; emoji: string; label: string }[] = [
-  { key: 'android', emoji: '🤖', label: 'Android' },
-  { key: 'ios', emoji: '🍎', label: 'iOS' },
-  { key: 'windows', emoji: '🖥️', label: 'Windows' },
-  { key: 'macos', emoji: '🍏', label: 'macOS' },
-  { key: 'linux', emoji: '🐧', label: 'Linux' },
-]
+const platforms = (Object.keys(PLATFORM_CONFIGS) as Platform[]).map((key) => ({
+  key,
+  emoji: PLATFORM_CONFIGS[key].emoji,
+  label: PLATFORM_CONFIGS[key].label,
+}))
 
 function select(platform: Platform) {
   hapticSelection()
@@ -45,7 +44,7 @@ function select(platform: Platform) {
 <style scoped>
 .device-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
 }
 
@@ -54,7 +53,7 @@ function select(platform: Platform) {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 16px 8px;
+  padding: 12px 4px;
   border-radius: 12px;
   border: 1.5px solid var(--tg-theme-hint-color, #cccccc);
   background: transparent;
@@ -74,13 +73,15 @@ function select(platform: Platform) {
 }
 
 .device-btn__emoji {
-  font-size: 28px;
+  font-size: 24px;
+  line-height: 1;
 }
 
 .device-btn__label {
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--tg-theme-text-color, #000000);
+  white-space: nowrap;
 }
 
 .device-btn--active .device-btn__label {
@@ -89,10 +90,10 @@ function select(platform: Platform) {
 
 .device-btn__detected {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  font-size: 9px;
-  padding: 1px 5px;
+  top: 3px;
+  right: 3px;
+  font-size: 8px;
+  padding: 1px 4px;
   border-radius: 4px;
   background: var(--tg-theme-button-color, #2678b6);
   color: var(--tg-theme-button-text-color, #ffffff);

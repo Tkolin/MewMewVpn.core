@@ -12,7 +12,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/install/steps',
-    component: () => import('@/pages/install/ui/InstallStepsPage.vue'),
+    redirect: '/install',
   },
   {
     path: '/topup',

@@ -9,6 +9,18 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 logger = logging.getLogger(__name__)
 
 
+async def notify_subscription_expiring(bot: Bot, telegram_id: int, balance: Decimal, days_left: int) -> None:
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="💰 Пополнить", callback_data="balance:topup")]]
+    )
+    await bot.send_message(
+        telegram_id,
+        f"⏰ Подписка закончится через {days_left} дн.!\n"
+        f"Остаток: {balance}₽. Пополните баланс, чтобы VPN продолжал работать.",
+        reply_markup=kb,
+    )
+
+
 async def notify_low_balance(bot: Bot, telegram_id: int, balance: Decimal, days_left: int) -> None:
     kb = InlineKeyboardMarkup(
         inline_keyboard=[[InlineKeyboardButton(text="💰 Пополнить", callback_data="balance:topup")]]

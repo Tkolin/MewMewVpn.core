@@ -32,6 +32,7 @@ async def create_vpn_user(
     hwid_device_limit: int = 1,
     telegram_id: int | None = None,
     tg_username: str | None = None,
+    expire_at: datetime | None = None,
 ) -> tuple[str, str, str]:
     """Create a VPN user in Remnawave.
 
@@ -47,7 +48,7 @@ async def create_vpn_user(
 
     request = CreateUserRequestDto(
         username=username,
-        expire_at=datetime.now(tz=UTC) + timedelta(days=36500),  # ~100 years (billing controls access)
+        expire_at=expire_at or (datetime.now(tz=UTC) + timedelta(days=36500)),
         hwid_device_limit=hwid_device_limit,
         telegram_id=telegram_id,
         active_internal_squads=[UUID(squad_uuid)] if squad_uuid else None,
@@ -87,6 +88,16 @@ async def update_device_limit(uuid: str, hwid_device_limit: int) -> None:
     request = UpdateUserRequestDto(
         uuid=uuid,
         hwid_device_limit=hwid_device_limit,
+    )
+    await sdk.users.update_user(request)
+
+
+async def update_user_expire(uuid: str, expire_at: datetime) -> None:
+    """Update the expiration date for a user in Remnawave."""
+    sdk = get_sdk()
+    request = UpdateUserRequestDto(
+        uuid=uuid,
+        expire_at=expire_at,
     )
     await sdk.users.update_user(request)
 

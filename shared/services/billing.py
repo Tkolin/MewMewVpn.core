@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -17,18 +17,32 @@ from shared.services.log_bot import log_billing_error, log_billing_summary, log_
 from shared.services.notifications import (
     notify_last_day,
     notify_low_balance,
+    notify_subscription_expiring,
     notify_vpn_disabled,
     notify_vpn_restored,
 )
 from shared.services.remnawave import (
     delete_user_device,
-    disable_user,
     enable_user,
     get_user_by_uuid,
     update_device_limit,
+    update_user_expire,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def calc_expire_at(balance: Decimal, daily_charge: Decimal) -> datetime:
+    """Calculate VPN expiration date from remaining balance and daily charge.
+
+    After billing, the current day is already paid. days_left is
+    how many *additional* full days the balance can cover.
+    expire_at = now + 1 (today) + days_left.
+    """
+    if daily_charge <= 0 or balance <= 0:
+        return datetime.now(tz=UTC)
+    days_left = int(balance / daily_charge)
+    return datetime.now(tz=UTC) + timedelta(days=days_left + 1)
 
 
 @dataclass
@@ -175,9 +189,24 @@ async def _bill_user(
         session.add(billing_log)
         await session.flush()
 
-        # Check if low balance notification needed
+        # Update expiration date in Remnawave
         days_left = int(user.balance / charge)
-        if 1 < days_left <= 3:
+        new_expire = calc_expire_at(user.balance, charge)
+        try:
+            await update_user_expire(user.remnawave_uuid, new_expire)
+        except Exception:
+            logger.exception("Failed to update expire_at for user %d", user.id)
+
+        # Check if balance notifications needed
+        if days_left == 3:
+            try:
+                await notify_subscription_expiring(bot, user.telegram_id, user.balance, days_left)
+            except Exception:
+                logger.warning(
+                    "Failed to send subscription expiring notification to %d",
+                    user.telegram_id,
+                )
+        elif days_left == 2:
             try:
                 await notify_low_balance(bot, user.telegram_id, user.balance, days_left)
             except Exception:
@@ -189,7 +218,7 @@ async def _bill_user(
                 logger.warning("Failed to send last day notification to %d", user.telegram_id)
         return "charged", charge
     else:
-        # Insufficient balance — disable VPN in Remnawave
+        # Insufficient balance — let Remnawave expire the user naturally
         billing_log = BillingLog(
             user_id=user_id,
             amount=charge,
@@ -202,16 +231,27 @@ async def _bill_user(
         session.add(billing_log)
 
         try:
-            await disable_user(user.remnawave_uuid)
+            await update_user_expire(user.remnawave_uuid, datetime.now(tz=UTC))
         except Exception:
-            logger.exception("Failed to disable VPN in Remnawave for user %d", user.id)
+            logger.exception("Failed to update expire_at for user %d", user.id)
 
         await session.flush()
 
-        try:
-            await notify_vpn_disabled(bot, user.telegram_id)
-        except Exception:
-            logger.warning("Failed to send VPN disabled notification to %d", user.telegram_id)
+        # Only notify if user wasn't already in "insufficient" state yesterday
+        prev_stmt = (
+            select(BillingLog.status)
+            .where(BillingLog.user_id == user_id, BillingLog.billed_for_date < today)
+            .order_by(BillingLog.billed_for_date.desc())
+            .limit(1)
+        )
+        prev_result = await session.execute(prev_stmt)
+        prev_status = prev_result.scalar_one_or_none()
+
+        if prev_status != "insufficient":
+            try:
+                await notify_vpn_disabled(bot, user.telegram_id)
+            except Exception:
+                logger.warning("Failed to send VPN disabled notification to %d", user.telegram_id)
         return "insufficient", Decimal("0")
 
 
@@ -228,7 +268,11 @@ async def restore_after_payment(session: AsyncSession, bot: object, user_id: int
         try:
             rw_user = await get_user_by_uuid(user.remnawave_uuid)
             device_limit = getattr(rw_user, "hwid_device_limit", 1) or 1
+            price = Decimal(str(settings.device_price_per_day))
+            daily_charge = Decimal(str(device_limit)) * price
+            new_expire = calc_expire_at(user.balance, daily_charge)
             await enable_user(user.remnawave_uuid)
+            await update_user_expire(user.remnawave_uuid, new_expire)
         except Exception:
             logger.exception("Failed to restore VPN for user %d", user.id)
             return

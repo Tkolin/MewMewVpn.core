@@ -30,11 +30,14 @@ class TestDailyBilling:
         """User with balance=100, device_limit=2, price=5 → balance=90, BillingLog(status=charged, amount=10)."""
         with (
             patch("shared.services.billing.settings") as mock_settings,
-            patch("shared.services.billing.disable_user", new_callable=AsyncMock),
             patch("shared.services.billing.get_user_by_uuid", new_callable=AsyncMock, return_value=_mock_rw_user(2)),
+            patch("shared.services.billing.update_user_expire", new_callable=AsyncMock),
+            patch("shared.services.billing.process_pending_removals", new_callable=AsyncMock),
+            patch("shared.services.billing.notify_subscription_expiring", new_callable=AsyncMock),
             patch("shared.services.billing.notify_low_balance", new_callable=AsyncMock),
             patch("shared.services.billing.notify_last_day", new_callable=AsyncMock),
             patch("shared.services.billing.notify_vpn_disabled", new_callable=AsyncMock),
+            patch("shared.services.billing.log_billing_summary", new_callable=AsyncMock),
         ):
             mock_settings.billing_paused = False
             mock_settings.device_price_per_day = 5
@@ -84,7 +87,9 @@ class TestPaymentProcessing:
         with (
             patch("shared.services.billing.enable_user", new_callable=AsyncMock),
             patch("shared.services.billing.get_user_by_uuid", new_callable=AsyncMock, return_value=_mock_rw_user(1)),
+            patch("shared.services.billing.update_user_expire", new_callable=AsyncMock),
             patch("shared.services.billing.notify_vpn_restored", new_callable=AsyncMock),
+            patch("shared.services.billing.log_payment", new_callable=AsyncMock),
         ):
             from shared.services.billing import process_successful_payment
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
 import { useUserStore } from '@/entities/user'
 import { expandApp, openTelegramLink } from '@/shared/lib/telegram'
 import { AppButton } from '@/shared/ui'
@@ -9,13 +9,24 @@ import { MessageCircle } from 'lucide-vue-next'
 
 const userStore = useUserStore()
 
+function onVisibilityChange() {
+  if (document.visibilityState === 'visible' && userStore.user) {
+    userStore.refresh().catch(() => {})
+  }
+}
+
 onMounted(async () => {
   expandApp()
+  document.addEventListener('visibilitychange', onVisibilityChange)
   try {
     await userStore.fetchUser()
   } catch {
     // handled via store state
   }
+})
+
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 
 function openBot() {

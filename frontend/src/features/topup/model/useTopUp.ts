@@ -24,6 +24,16 @@ export function useTopUp() {
     provider.value = value
   }
 
+  async function waitForBalanceUpdate(oldBalance: number, maxAttempts = 5) {
+    const userStore = useUserStore()
+    const delay = (ms: number) => new Promise((r) => setTimeout(r, ms))
+    for (let i = 0; i < maxAttempts; i++) {
+      await delay(1000)
+      await userStore.refresh()
+      if ((userStore.user?.balance ?? 0) > oldBalance) return
+    }
+  }
+
   async function processPayment() {
     if (!isValid.value || !amount.value || !provider.value) return
 
@@ -31,6 +41,9 @@ export function useTopUp() {
     error.value = null
 
     try {
+      const userStore = useUserStore()
+      const balanceBefore = userStore.user?.balance ?? 0
+
       const result = await paymentApi.create({
         amount: amount.value,
         provider: provider.value,
@@ -41,17 +54,13 @@ export function useTopUp() {
         if (status !== 'paid') {
           throw new Error('Payment cancelled')
         }
-        const userStore = useUserStore()
-        await userStore.refresh()
+        await waitForBalanceUpdate(balanceBefore)
         return
       }
 
       if (result.payment_url) {
         openLink(result.payment_url)
       }
-
-      const userStore = useUserStore()
-      await userStore.refresh()
     } catch (e) {
       error.value = 'Ошибка при создании платежа'
       throw e

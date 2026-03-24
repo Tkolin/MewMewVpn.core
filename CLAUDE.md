@@ -31,6 +31,13 @@ cd frontend && npm run lint      # ESLint (Vue/TS)
 # Pre-commit hooks
 pre-commit install               # install hooks (one-time)
 pre-commit run --all-files       # run manually
+
+# Debug/simulation scripts (require DB access — run inside Docker or with port-forwarded DB)
+python -m scripts.simulate_day <user_id>              # simulate 1 billing day
+python -m scripts.simulate_day <user_id> --days 5     # simulate 5 days in a row
+python -m scripts.simulate_day <user_id> --dry-run    # no DB writes
+python -m scripts.simulate_day <user_id> --no-notify  # skip Telegram notifications
+python -m scripts.user_status <user_id>               # show user balance, devices, billing logs
 ```
 
 ## Deployment
@@ -82,6 +89,13 @@ Key patterns:
 ## Environment
 
 All config via `.env` (see `.env.example`). Key groups: Telegram bot token, database URL, Remnawave API URL/token, payment provider keys, billing parameters, referral percent. Docker Compose overrides `DATABASE_URL` to point to the `db` service. Remnawave panel is deployed separately in `/opt/remnawave/` and connected via external Docker network `remnawave-network`.
+
+### Scripts — `scripts/`
+
+Утилиты для отладки и тестирования биллинга. Требуют доступ к PostgreSQL (запускать внутри Docker или с проброшенной БД).
+
+- **simulate_day.py** — прогоняет полный биллинг-цикл для одного юзера: pending removals → списание → обновление expire в Remnawave → нотификации. Поддерживает `--days N` (несколько дней подряд), `--dry-run`, `--no-notify`.
+- **user_status.py** — показывает баланс, Remnawave-статус, устройства, days_left и последние биллинг-логи.
 
 ## Sub-project Documentation
 

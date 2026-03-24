@@ -34,13 +34,27 @@ function animateCount(from: number, to: number, duration: number) {
   requestAnimationFrame(step)
 }
 
-const statusVariant = computed(() =>
-  props.user?.status === 'active' ? 'success' : 'danger',
-)
+const LOW_BALANCE_DAYS = 3
 
-const statusText = computed(() =>
-  props.user?.status === 'active' ? 'Активен' : 'Отключён',
-)
+const isLowBalance = computed(() => {
+  if (!props.user || props.user.status !== 'active') return false
+  return props.user.days_left <= LOW_BALANCE_DAYS
+})
+
+const statusVariant = computed(() => {
+  if (props.user?.status !== 'active') return 'danger'
+  return isLowBalance.value ? 'warning' : 'success'
+})
+
+const statusText = computed(() => {
+  if (props.user?.status !== 'active') return 'Отключён'
+  if (isLowBalance.value) {
+    return props.user!.days_left <= 0
+      ? 'Баланс закончился'
+      : `Осталось ${daysText(props.user!.days_left)}`
+  }
+  return 'Активен'
+})
 </script>
 
 <template>
@@ -56,13 +70,22 @@ const statusText = computed(() =>
       <div class="status-balance">{{ formatMoneyShort(displayBalance) }}</div>
       <div class="status-label">Баланс</div>
 
+      <div v-if="isLowBalance" class="status-warning">
+        <span v-if="user.days_left <= 0">
+          VPN будет отключён. Пополните баланс.
+        </span>
+        <span v-else>
+          Баланс закончится через {{ daysText(user.days_left) }}. Пополните баланс.
+        </span>
+      </div>
+
       <div class="status-info">
         <div class="status-row">
           <AppBadge :variant="statusVariant">{{ statusText }}</AppBadge>
         </div>
         <div class="status-row">
           <Smartphone :size="16" class="status-icon" />
-          <span>Устройств: {{ user.device_limit }}</span>
+          <span>Устройств: {{ user.device_limit - user.pending_removals_count }}</span>
         </div>
         <div class="status-row">
           <Zap :size="16" class="status-icon" />
@@ -106,6 +129,18 @@ const statusText = computed(() =>
   color: var(--tg-theme-hint-color, #999999);
   margin-top: 4px;
   margin-bottom: 16px;
+}
+
+.status-warning {
+  background: #ff950015;
+  border: 1px solid #ff950040;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #FF9500;
+  font-weight: 500;
+  margin-bottom: 16px;
+  text-align: center;
 }
 
 .status-info {

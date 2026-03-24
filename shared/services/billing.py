@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
+import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -117,6 +118,22 @@ async def process_pending_removals(session: AsyncSession) -> None:
         try:
             # Delete device from Remnawave
             await delete_user_device(removal.hwid, user.remnawave_uuid)
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code >= 500:
+                logger.exception(
+                    "Failed to delete device %s for user %d (HTTP %d), will retry",
+                    removal.hwid,
+                    user.id,
+                    e.response.status_code,
+                )
+                continue
+            # 4xx — device likely doesn't exist, proceed with cleanup
+            logger.warning(
+                "Device %s for user %d deletion returned HTTP %d, treating as already removed",
+                removal.hwid,
+                user.id,
+                e.response.status_code,
+            )
         except Exception:
             logger.exception(
                 "Failed to delete device %s for user %d from Remnawave",

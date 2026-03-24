@@ -78,7 +78,8 @@ async def get_me(user: CurrentUser, session: SessionDep) -> UserResponse:
 
     pending_count = await _get_pending_count(session, user.id)
 
-    daily_cost = device_limit * settings.device_price_per_day
+    effective_limit = max(1, device_limit - pending_count)
+    daily_cost = effective_limit * settings.device_price_per_day
     days_left = int(user.balance / daily_cost) if daily_cost > 0 else 0
 
     # Referrals count

@@ -41,14 +41,23 @@ export const useUserStore = defineStore('user', () => {
     }
     try {
       connection.value = await userApi.getConnection()
-    } catch (e) {
-      error.value = 'Не удалось загрузить соединение'
-      throw e
+    } catch {
+      // silent — connection is non-critical, don't overwrite main error state
     }
   }
 
   async function refresh() {
-    await fetchUser()
+    if (isDemo) {
+      user.value = { ...DEMO_USER }
+      return
+    }
+    try {
+      user.value = await userApi.getMe()
+      error.value = null
+      notFound.value = false
+    } catch {
+      // silent — keep existing data on refresh failure
+    }
   }
 
   return { user, connection, loading, error, notFound, fetchUser, fetchConnection, refresh }

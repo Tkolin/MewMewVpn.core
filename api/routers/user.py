@@ -102,7 +102,7 @@ async def get_me(user: CurrentUser, session: SessionDep) -> UserResponse:
 
 
 @router.get("/connection", response_model=UserConnectionResponse)
-async def get_connection(user: CurrentUser, session: SessionDep) -> UserConnectionResponse:
+async def get_connection(user: CurrentUser) -> UserConnectionResponse:
     subscription_url = build_subscription_url(user.short_uuid) if user.short_uuid else ""
     return UserConnectionResponse(subscription_url=subscription_url)
 

@@ -58,22 +58,10 @@ async def create_vpn_user(
     return response.uuid, response.short_uuid, response.subscription_url
 
 
-async def get_user_by_username(username: str):
-    """Get user info from Remnawave by username."""
-    sdk = get_sdk()
-    return await sdk.users.get_user_by_username(username)
-
-
 async def get_user_by_uuid(uuid: str):
     """Get user info from Remnawave by UUID."""
     sdk = get_sdk()
     return await sdk.users.get_user_by_uuid(uuid)
-
-
-async def disable_user(uuid: str) -> None:
-    """Disable a VPN user (set status INACTIVE)."""
-    sdk = get_sdk()
-    await sdk.users.disable_user(uuid)
 
 
 async def enable_user(uuid: str) -> None:
@@ -100,18 +88,6 @@ async def update_user_expire(uuid: str, expire_at: datetime) -> None:
         expire_at=expire_at,
     )
     await sdk.users.update_user(request)
-
-
-async def delete_vpn_user(uuid: str) -> None:
-    """Delete a VPN user from Remnawave."""
-    sdk = get_sdk()
-    await sdk.users.delete_user(uuid)
-
-
-async def reset_traffic(uuid: str) -> None:
-    """Reset traffic counter for a user."""
-    sdk = get_sdk()
-    await sdk.users.reset_user_traffic(uuid)
 
 
 def build_subscription_url(short_uuid: str) -> str:

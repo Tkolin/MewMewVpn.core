@@ -423,12 +423,6 @@ function goInstall() {
   color: #34c759;
 }
 
-.device-action--refresh {
-  background: var(--tg-theme-button-color, #2678b6);
-  color: var(--tg-theme-button-text-color, #ffffff);
-  flex: 1;
-}
-
 .device-action--cancel {
   background: rgba(255, 59, 48, 0.12);
   color: #ff3b30;

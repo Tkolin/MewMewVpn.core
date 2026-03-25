@@ -3,7 +3,7 @@ import type { PaymentProvider } from '@/shared/config/constants'
 import { PAYMENT_PROVIDERS } from '@/shared/config/constants'
 import { hapticSelection } from '@/shared/lib/telegram'
 import { AppCard } from '@/shared/ui'
-import { Star, CreditCard, Bitcoin, Check } from 'lucide-vue-next'
+import { Star, CreditCard, Check } from 'lucide-vue-next'
 import { computed } from 'vue'
 
 const props = defineProps<{
@@ -17,7 +17,7 @@ const emit = defineEmits<{
 
 const config = computed(() => PAYMENT_PROVIDERS[props.provider])
 
-const iconMap = { Star, CreditCard, Bitcoin } as Record<string, typeof Star>
+const iconMap = { Star, CreditCard } as Record<string, typeof Star>
 const icon = computed(() => iconMap[config.value.icon])
 
 function handleClick() {

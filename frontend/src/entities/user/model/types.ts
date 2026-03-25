@@ -24,11 +24,6 @@ export interface Device {
   pending_removal: boolean
 }
 
-export interface DevicesListResponse {
-  devices: Device[]
-  device_limit: number
-}
-
 export interface VpnStatus {
   status: string
   used_traffic_bytes: number

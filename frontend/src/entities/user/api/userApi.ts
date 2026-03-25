@@ -1,5 +1,5 @@
 import { apiClient } from '@/shared/api/client'
-import type { User, UserConnection, DevicesListResponse } from '../model/types'
+import type { User, UserConnection } from '../model/types'
 
 export const userApi = {
   getMe(): Promise<User> {
@@ -8,9 +8,5 @@ export const userApi = {
 
   getConnection(): Promise<UserConnection> {
     return apiClient.get('user/connection').json<UserConnection>()
-  },
-
-  getDevices(): Promise<DevicesListResponse> {
-    return apiClient.get('user/devices').json<DevicesListResponse>()
   },
 }

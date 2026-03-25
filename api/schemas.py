@@ -56,7 +56,6 @@ class CreatePaymentRequest(BaseModel):
 
 class CreatePaymentResponse(BaseModel):
     payment_url: str | None = None
-    invoice_id: str | None = None
     invoice_url: str | None = None
     model_config = {"from_attributes": True}
 

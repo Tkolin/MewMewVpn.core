@@ -24,14 +24,9 @@ logging.basicConfig(
 logging.getLogger().addHandler(TelegramLogHandler())
 logger = logging.getLogger(__name__)
 
-# Bot username cache (resolved on startup)
-bot_username: str = ""
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    global bot_username
-
     # Create a lightweight Bot instance for sending notifications from webhooks
     bot = Bot(
         token=settings.bot_token,
@@ -41,10 +36,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Resolve bot username for referral links
     me = await bot.me()
-    bot_username = me.username or ""
-    app.state.bot_username = bot_username
+    app.state.bot_username = me.username or ""
 
-    logger.info("API started, bot username: @%s", bot_username)
+    logger.info("API started, bot username: @%s", app.state.bot_username)
 
     yield
 

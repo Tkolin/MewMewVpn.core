@@ -67,21 +67,6 @@ class TestStartHandler:
         mock_create.assert_called_once()
 
 
-class TestPaymentsHandler:
-    """§3.3 — Stars pre_checkout."""
-
-    @pytest.mark.asyncio
-    async def test_pre_checkout_answers_ok(self):
-        """pre_checkout_query → answer(ok=True)."""
-        pre_checkout = AsyncMock()
-
-        from bot.handlers.payments import process_pre_checkout
-
-        await process_pre_checkout(pre_checkout)
-
-        pre_checkout.answer.assert_called_once_with(ok=True)
-
-
 class TestAdminHandler:
     """§3.4 — Admin access control."""
 

@@ -4,7 +4,6 @@ import {
   hapticFeedbackNotificationOccurred,
   hapticFeedbackSelectionChanged,
   expandViewport,
-  closeMiniApp,
   openLink as sdkOpenLink,
   openTelegramLink as sdkOpenTelegramLink,
   switchInlineQuery as sdkSwitchInlineQuery,
@@ -47,12 +46,6 @@ export function hapticSelection() {
 export function expandApp() {
   if (expandViewport.isAvailable()) {
     expandViewport()
-  }
-}
-
-export function closeApp() {
-  if (closeMiniApp.isAvailable()) {
-    closeMiniApp()
   }
 }
 

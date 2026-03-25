@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -131,7 +132,7 @@ async def admin_process_user_search(message: Message, state: FSMContext, session
         f"ID: {user.telegram_id}\n"
         f"Username: @{user.username or '—'}\n"
         f"Имя: {user.first_name or '—'}\n"
-        f"Баланс: {user.balance}₽\n"
+        f"Баланс: {math.ceil(user.balance)}₽\n"
         f"VPN: {'✅' if user.remnawave_uuid else '❌'}\n"
         f"Рефералов: {ref_count}\n"
         f"Реф. бонус: {user.referral_reward}₽\n"
@@ -178,7 +179,7 @@ async def admin_credit_process(message: Message, state: FSMContext, session: Asy
     await session.flush()
 
     await message.answer(
-        f"✅ Начислено {amount}₽ пользователю {user.telegram_id}.\nНовый баланс: {user.balance}₽",
+        f"✅ Начислено {amount}₽ пользователю {user.telegram_id}.\nНовый баланс: {math.ceil(user.balance)}₽",
         reply_markup=admin_menu_kb(),
     )
 
@@ -374,12 +375,4 @@ async def admin_toggle_billing(callback: CallbackQuery) -> None:
     status = "⚠️ Списание приостановлено" if settings.billing_paused else "✅ Списание возобновлено"
 
     await callback.message.edit_text(status, reply_markup=admin_menu_kb())  # type: ignore[union-attr]
-    await callback.answer()
-
-
-@router.callback_query(AdminCB.filter(F.action == "back"))
-async def admin_back(callback: CallbackQuery) -> None:
-    if not is_admin(callback.from_user.id):
-        return
-    await callback.message.edit_text("Админ-панель:", reply_markup=admin_menu_kb())  # type: ignore[union-attr]
     await callback.answer()

@@ -10,16 +10,6 @@ class MenuCB(CallbackData, prefix="menu"):
     action: str
 
 
-class BalanceCB(CallbackData, prefix="balance"):
-    action: str
-    amount: int = 0
-
-
-class PaymentMethodCB(CallbackData, prefix="pay"):
-    method: str
-    amount: int
-
-
 class AdminCB(CallbackData, prefix="admin"):
     action: str
     target_id: int = 0
@@ -109,16 +99,6 @@ def broadcast_audience_kb() -> InlineKeyboardMarkup:
             [InlineKeyboardButton(text="◀️ Назад", callback_data=AdminCB(action="admin").pack())],
         ]
     )
-
-
-def topup_button() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="💰 Пополнить", callback_data=BalanceCB(action="topup").pack())]]
-    )
-
-
-def back_button(target: str = "main") -> InlineKeyboardButton:
-    return InlineKeyboardButton(text="◀️ Назад", callback_data=MenuCB(action=target).pack())
 
 
 def confirm_broadcast_kb() -> InlineKeyboardMarkup:

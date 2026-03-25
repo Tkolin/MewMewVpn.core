@@ -93,19 +93,18 @@ export const PLATFORM_CONFIGS: Record<Platform, PlatformConfig> = {
   windows: {
     label: 'Windows',
     emoji: '🖥️',
-    app: 'FlClash',
+    app: 'Happ',
     install: {
-      description: 'Выберите подходящую версию для вашего устройства, нажмите на кнопку ниже и установите приложение.',
+      description: 'Нажмите на кнопку ниже, скачайте и установите приложение.',
       links: [
-        { label: 'Скачать FlClash', url: 'https://github.com/chen08209/FlClash/releases/latest' },
+        { label: 'Скачать Happ', url: 'https://github.com/Happ-proxy/happ-desktop/releases/latest' },
       ],
     },
     subscription: {
-      description: 'Нажмите кнопку ниже, чтобы добавить подписку.',
-      deepLinkPrefix: 'clash://install-config?url=',
-      fallbackDescription: 'Если после нажатия на кнопку ничего не произошло, добавьте подписку вручную. Скопируйте ссылку кнопкой ниже. В FlClash перейдите в раздел Профили, нажмите «+», выберите URL, вставьте скопированную ссылку и нажмите Отправить.',
+      description: 'Нажмите кнопку ниже — приложение откроется, и подписка добавится автоматически.',
+      deepLinkPrefix: 'happ://add/',
     },
-    connection: 'Выберите добавленный профиль в разделе Профили. В Панели управления нажмите кнопку включить в правом нижнем углу, а затем включите переключатель у пункта TUN. После запуска в разделе Прокси вы можете изменить выбор сервера.',
+    connection: 'В главном разделе нажмите большую кнопку включения в центре для подключения к VPN. Не забудьте выбрать сервер в списке серверов.',
   },
   linux: {
     label: 'Linux',
@@ -169,8 +168,6 @@ export function buildDeepLink(platform: Platform, subscriptionUrl: string): stri
 }
 
 export const BOT_USERNAME = import.meta.env.VITE_BOT_USERNAME || 'MewMewVpnBot'
-
-export const SUPPORT_BOT = 'tklvpn_support'
 
 export const LEGAL_DOCS = {
   terms: {

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from decimal import Decimal
 
 from aiogram import Bot
@@ -16,7 +17,7 @@ async def notify_subscription_expiring(bot: Bot, telegram_id: int, balance: Deci
     await bot.send_message(
         telegram_id,
         f"⏰ Подписка закончится через {days_left} дн.!\n"
-        f"Остаток: {balance}₽. Пополните баланс, чтобы VPN продолжал работать.",
+        f"Остаток: {math.ceil(balance)}₽. Пополните баланс, чтобы VPN продолжал работать.",
         reply_markup=kb,
     )
 
@@ -27,7 +28,7 @@ async def notify_low_balance(bot: Bot, telegram_id: int, balance: Decimal, days_
     )
     await bot.send_message(
         telegram_id,
-        f"⚠️ Осталось {balance}₽. Хватит на {days_left} дн. Пополните баланс!",
+        f"⚠️ Осталось {math.ceil(balance)}₽. Хватит на {days_left} дн. Пополните баланс!",
         reply_markup=kb,
     )
 
@@ -38,7 +39,7 @@ async def notify_last_day(bot: Bot, telegram_id: int, balance: Decimal) -> None:
     )
     await bot.send_message(
         telegram_id,
-        f"🔴 Завтра VPN отключится! Осталось {balance}₽.",
+        f"🔴 Завтра VPN отключится! Осталось {math.ceil(balance)}₽.",
         reply_markup=kb,
     )
 
@@ -68,14 +69,6 @@ async def notify_referral_bonus(bot: Bot, referrer_telegram_id: int, bonus: Deci
     )
 
 
-async def notify_billing_paused(bot: Bot, admin_ids: list[int]) -> None:
-    for admin_id in admin_ids:
-        try:
-            await bot.send_message(admin_id, "⚠️ Списание на паузе. Не забудьте включить!")
-        except Exception:
-            logger.warning("Failed to notify admin %d about billing pause", admin_id)
-
-
 async def broadcast_message(
     bot: Bot,
     user_ids: list[int],
@@ -87,15 +80,12 @@ async def broadcast_message(
 
     sent = 0
     errors = 0
-    blocked_ids: list[int] = []
     for uid in user_ids:
         try:
             await bot.send_message(uid, text, parse_mode="Markdown")
             sent += 1
         except Exception as exc:
             errors += 1
-            if "bot was blocked" in str(exc).lower() or "user is deactivated" in str(exc).lower():
-                blocked_ids.append(uid)
             logger.warning("Broadcast to %d failed: %s", uid, exc)
         await asyncio.sleep(rate_limit)
     return sent, errors

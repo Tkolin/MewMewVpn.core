@@ -5,38 +5,45 @@ import math
 from decimal import Decimal
 
 from aiogram import Bot
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+
+from shared.config import settings
 
 logger = logging.getLogger(__name__)
 
 
-async def notify_subscription_expiring(bot: Bot, telegram_id: int, balance: Decimal, days_left: int) -> None:
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="💰 Пополнить", callback_data="balance:topup")]]
+def _topup_kb() -> InlineKeyboardMarkup | None:
+    """Keyboard with a button opening the MiniApp on the /topup page."""
+    if not settings.webapp_url:
+        return None
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="💰 Пополнить", web_app=WebAppInfo(url=f"{settings.webapp_url}/topup"))]
+        ]
     )
+
+
+async def notify_subscription_expiring(bot: Bot, telegram_id: int, balance: Decimal, days_left: int) -> None:
     await bot.send_message(
         telegram_id,
         f"⏰ Подписка закончится через {days_left} дн.!\n"
         f"Остаток: {math.ceil(balance)}₽. Пополните баланс, чтобы VPN продолжал работать.",
-        reply_markup=kb,
+        reply_markup=_topup_kb(),
     )
 
 
 async def notify_low_balance(bot: Bot, telegram_id: int, balance: Decimal, days_left: int) -> None:
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="💰 Пополнить", callback_data="balance:topup")]]
-    )
     await bot.send_message(
         telegram_id,
         f"⚠️ Осталось {math.ceil(balance)}₽. Хватит на {days_left} дн. Пополните баланс!",
-        reply_markup=kb,
+        reply_markup=_topup_kb(),
     )
 
 
 async def notify_last_day(bot: Bot, telegram_id: int, balance: Decimal) -> None:
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="💰 Пополнить сейчас", callback_data="balance:topup")]]
-    )
+    kb = _topup_kb()
+    if kb:
+        kb.inline_keyboard[0][0].text = "💰 Пополнить сейчас"
     await bot.send_message(
         telegram_id,
         f"🔴 Завтра VPN отключится! Осталось {math.ceil(balance)}₽.",
@@ -45,13 +52,10 @@ async def notify_last_day(bot: Bot, telegram_id: int, balance: Decimal) -> None:
 
 
 async def notify_vpn_disabled(bot: Bot, telegram_id: int) -> None:
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="💰 Пополнить", callback_data="balance:topup")]]
-    )
     await bot.send_message(
         telegram_id,
         "❌ VPN отключён из-за недостаточного баланса. Пополните баланс для восстановления.",
-        reply_markup=kb,
+        reply_markup=_topup_kb(),
     )
 
 

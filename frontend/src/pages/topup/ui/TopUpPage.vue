@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/entities/user'
 import { AmountSelector, PaymentMethodCard, useTopUp } from '@/features/topup'
-import { AppButton } from '@/shared/ui'
+import { AppButton, AppCard } from '@/shared/ui'
 import { formatMoneyShort } from '@/shared/lib/formatters'
 import {
   showBackButton,
@@ -14,7 +14,10 @@ import {
   showMainButtonProgress,
   hideMainButtonProgress,
   hapticNotification,
+  hapticSelection,
+  openTelegramLink,
 } from '@/shared/lib/telegram'
+import { Send } from 'lucide-vue-next'
 import type { PaymentProvider } from '@/shared/config/constants'
 
 const router = useRouter()
@@ -25,6 +28,11 @@ const providers: PaymentProvider[] = ['stars', 'yookassa']
 
 function goBack() {
   router.back()
+}
+
+function openTransferSupport() {
+  hapticSelection()
+  openTelegramLink('https://t.me/MewMewVpnHelp')
 }
 
 async function handlePay() {
@@ -89,6 +97,14 @@ onUnmounted(() => {
           :selected="topUp.provider.value === p"
           @select="topUp.selectProvider"
         />
+        <AppCard :clickable="true" padding="md" @click="openTransferSupport">
+          <div class="payment-method">
+            <div class="payment-method__icon">
+              <Send :size="22" />
+            </div>
+            <span class="payment-method__label">Переводом (+20% бонус к балансу)</span>
+          </div>
+        </AppCard>
       </div>
     </section>
 
@@ -156,6 +172,30 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.payment-method {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.payment-method__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--tg-theme-bg-color, #ffffff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tg-theme-button-color, #2678b6);
+}
+
+.payment-method__label {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--tg-theme-text-color, #000000);
 }
 
 .topup-footer {
